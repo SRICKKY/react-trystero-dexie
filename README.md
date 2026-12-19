@@ -51,6 +51,7 @@ Presentations, comments and read-only links come with a paid SketchFlow workspac
 - **Joining:** peers find each other through public Nostr relays, then connect directly. When someone joins, everyone sends them their board. Each change after that goes to every peer as a batch.
 - **Images in a session:** a peer that receives an image it doesn't have asks the sender for the file, then saves it.
 - **Privacy:** board content and images go only between the browsers in the room, encrypted by WebRTC. The relays see only that someone is looking for a room.
+- **Analytics:** page views go to SketchFlow's Umami at analytics.sketchflow.online (the script tag in [index.html](index.html)). It never sees board content, and `data-exclude-search` keeps the `?room=` part of live links out of it, so room IDs aren't recorded.
 
 ## Limits to know about
 
