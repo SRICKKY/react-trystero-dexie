@@ -1,0 +1,65 @@
+.mermaid-dialog-content,
+.mermaid-dialog-source,
+.mermaid-dialog-preview {
+  scrollbar-color: #99f6e4 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.mermaid-dialog-content::-webkit-scrollbar,
+.mermaid-dialog-source::-webkit-scrollbar,
+.mermaid-dialog-preview::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.mermaid-dialog-content::-webkit-scrollbar-track,
+.mermaid-dialog-source::-webkit-scrollbar-track,
+.mermaid-dialog-preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mermaid-dialog-content::-webkit-scrollbar-thumb,
+.mermaid-dialog-source::-webkit-scrollbar-thumb,
+.mermaid-dialog-preview::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #99f6e4;
+  background-clip: padding-box;
+}
+
+.mermaid-dialog-content::-webkit-scrollbar-thumb:hover,
+.mermaid-dialog-source::-webkit-scrollbar-thumb:hover,
+.mermaid-dialog-preview::-webkit-scrollbar-thumb:hover {
+  background: #5eead4;
+  background-clip: padding-box;
+}
+
+.mermaid-dialog-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px 20px;
+  margin-top: 16px;
+}
+
+.mermaid-dialog-control {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 6px;
+  min-width: 190px;
+  max-width: 320px;
+}
+
+.mermaid-dialog-control-label {
+  color: var(--gray-11);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mermaid-dialog-control-help {
+  min-height: 2.6em;
+  margin: 0;
+  line-height: 1.35;
+}

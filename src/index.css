@@ -1,0 +1,137 @@
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/shantell-sans";
+@import "@fontsource-variable/shantell-sans/wght-italic.css";
+@import "@fontsource-variable/dancing-script";
+@import "@fontsource/lilita-one";
+
+:root {
+  color-scheme: light;
+  --bg: #f3fbf9;
+  --panel: #fff;
+  --canvas: #f5faf8;
+  --ink: #131b2e;
+  --body: #445267;
+  --muted: #64748b;
+  --line: #d4e6e1;
+  --soft: #e3f4ef;
+  --primary: #2dd4bf;
+  --link: #0f766e;
+  /* One look for main and destructive buttons on every page, matching
+   * BoardUI's Button. The editor defines the same primary tokens, with a
+   * brighter pair for its dark theme. */
+  --sf-button-primary: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+  --sf-button-primary-hover: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+  --sf-button-primary-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(4 47 46 / 0.24);
+  --sf-button-danger: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  --sf-button-danger-hover: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
+}
+.board-editor-root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #132321;
+  --panel: #192e2a;
+  --canvas: #142622;
+  --ink: #f5f5f4;
+  --body: #b8ccc6;
+  --muted: #9ab3aa;
+  --line: #35534b;
+  --soft: #234139;
+  --link: #5eead4;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Figtree Variable", sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Outfit Variable", sans-serif;
+  font-weight: 600;
+}
+p {
+  color: var(--body);
+}
+a {
+  color: var(--link);
+}
+button,
+input {
+  font: inherit;
+  font-size: 14px;
+}
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 4px;
+}
+
+/* BoardUI menu rows already show keyboard focus with their grey highlight,
+   so the site-wide outline would only draw a second frame around them. */
+.bui-scope [role^="menuitem"]:focus-visible {
+  outline: none;
+}
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  padding: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.skip-link:focus {
+  top: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* For buttons styled with BoardUI or Tailwind classes that must show the
+ * shared primary or danger colours whatever page they sit on. */
+.sf-primary-action,
+.sf-danger-action {
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: var(--sf-button-primary-shadow) !important;
+}
+.sf-primary-action {
+  background: var(--sf-button-primary) !important;
+}
+.sf-primary-action:hover:not(:disabled) {
+  background: var(--sf-button-primary-hover) !important;
+}
+.sf-danger-action {
+  background: var(--sf-button-danger) !important;
+}
+.sf-danger-action:hover:not(:disabled) {
+  background: var(--sf-button-danger-hover) !important;
+}
+.sf-primary-action::before,
+.sf-danger-action::before {
+  display: none;
+}

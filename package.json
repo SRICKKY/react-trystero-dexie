@@ -1,0 +1,60 @@
+{
+  "name": "react-trystero-dexie",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A free whiteboard that saves in your browser (Dexie) and shares live browser to browser (Trystero).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/dancing-script": "^5.3.0",
+    "@fontsource-variable/figtree": "^5.2.8",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/outfit": "^5.2.8",
+    "@fontsource-variable/shantell-sans": "^5.3.0",
+    "@fontsource/lilita-one": "^5.3.1",
+    "@mermaid-js/layout-elk": "1.0.2",
+    "@radix-ui/themes": "^3.3.0",
+    "@remixicon/react": "^4.9.0",
+    "clsx": "^2.1.1",
+    "dexie": "^4.4.7",
+    "dompurify": "3.4.17",
+    "goey-toast": "^0.5.0",
+    "lucide-react": "^1.31.0",
+    "mermaid": "12.3.0",
+    "nanoid": "^5.1.6",
+    "pdf-lib": "^1.17.1",
+    "perfect-freehand": "^1.2.3",
+    "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^6.30.1",
+    "roughjs": "^4.6.6",
+    "tailwind-merge": "^3.7.3",
+    "trystero": "^0.27.0",
+    "uqr": "^0.1.3",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

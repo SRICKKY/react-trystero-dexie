@@ -1,0 +1,230 @@
+/* Chrome around the board (kept in this browser). */
+.local-setup-banner {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border: 1px solid #99d5c9;
+  border-radius: 12px;
+  background: #f0fdfa;
+  color: #134e4a;
+  box-shadow: 0 8px 24px #0f172a14;
+}
+.local-setup-banner a {
+  color: #0f766e;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.local-board-error {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: #0f172a;
+  background: #f8fafc;
+}
+.local-board-error h1 {
+  font-size: 22px;
+}
+.local-board-error p {
+  max-width: 44ch;
+  color: #475569;
+}
+.local-board-error a {
+  color: #0f766e;
+  font-weight: 600;
+}
+.local-board-choice {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+/* The sidebar's Presentation and Comments tabs. */
+/* Centred in the sidebar, on both tabs. */
+.local-sidebar-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: #0f172a;
+}
+.local-sidebar-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #0f766e;
+}
+.local-sidebar-panel-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.local-sidebar-panel h2 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.local-sidebar-panel p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475569;
+}
+.local-sidebar-panel a {
+  margin-top: 6px;
+}
+/* Share dialog: start, share and stop a live session. */
+.local-share-dialog .rt-DialogTitle {
+  margin-bottom: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 700;
+}
+.local-share-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+.local-share-start h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 700;
+}
+.local-share-start p,
+.local-share-start .rt-DialogDescription {
+  margin: 0;
+  max-width: 40ch;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.local-share-start .rt-Button {
+  margin-top: 6px;
+  gap: 8px;
+}
+.local-share-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 10px 0 4px;
+  color: #64748b;
+  font-size: 13px;
+}
+.local-share-or::before,
+.local-share-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+.local-share-live {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.local-share-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.local-share-field > span {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+.local-share-link-row {
+  display: flex;
+  gap: 8px;
+}
+.local-share-link-row .rt-TextFieldRoot {
+  flex: 1;
+  min-width: 0;
+}
+.local-share-link-row .rt-Button {
+  gap: 8px;
+  flex-shrink: 0;
+}
+.local-share-qr {
+  display: flex;
+  justify-content: center;
+}
+.local-share-qr svg {
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.local-share-rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+.local-share-note {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.local-share-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #0f766e;
+}
+.local-share-actions {
+  display: flex;
+  justify-content: center;
+}
+.local-share-actions .rt-Button {
+  gap: 8px;
+}
+/* Same fill, shadow and shape as the Share button beside it. */
+.local-signup.rt-Button {
+  box-sizing: border-box;
+  height: 34px !important;
+  padding: 0 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--sf-button-primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: var(--sf-button-primary-shadow);
+  transition:
+    filter 0.15s ease,
+    transform 0.12s ease;
+}
+.local-signup.rt-Button:hover {
+  background: var(--sf-button-primary-hover);
+}
+.local-signup.rt-Button:active {
+  transform: scale(0.97);
+}

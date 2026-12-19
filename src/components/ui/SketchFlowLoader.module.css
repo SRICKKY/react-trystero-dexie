@@ -1,0 +1,83 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--app-background);
+}
+
+.logo {
+  display: block;
+  width: 112px;
+  height: auto;
+}
+
+.line {
+  stroke-dasharray: 1 1;
+  animation: draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.barFill {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: fill 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  55%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 1;
+  }
+}
+
+@keyframes fill {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  55%,
+  80% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .barFill {
+    animation: none;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+
+  .barFill {
+    opacity: 0;
+  }
+
+  .logo {
+    animation: fade 1.6s ease-in-out infinite;
+  }
+
+  @keyframes fade {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}

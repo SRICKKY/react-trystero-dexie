@@ -1,0 +1,28 @@
+/* Buttons outside the board: the "Open the shared board?" choice. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--sf-button-primary);
+  color: #ffffff;
+  box-shadow: var(--sf-button-primary-shadow);
+  font-weight: 600;
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--sf-button-primary-hover);
+}
+.button.secondary {
+  border-color: var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: none;
+}
+.button.secondary:hover {
+  background: var(--soft);
+}

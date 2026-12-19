@@ -1,0 +1,71 @@
+.inline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.inline svg {
+  display: block;
+  flex: none;
+}
+
+.base {
+  opacity: 0.38;
+}
+
+.flow {
+  stroke-dasharray: 0.34 1;
+  stroke-dashoffset: 0.34;
+  animation: flow 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.slide {
+  transform: translateX(-30px);
+  animation: slide 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite alternate;
+}
+
+.tile {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beat 0.8s ease-in-out infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(334px);
+  }
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow,
+  .slide,
+  .tile {
+    animation: none;
+  }
+
+  .base {
+    opacity: 1;
+  }
+
+  .flow {
+    opacity: 0;
+  }
+
+  .slide {
+    transform: translateX(100px);
+  }
+}

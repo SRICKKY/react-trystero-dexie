@@ -1,0 +1,61 @@
+/* The image upload card in the canvas corner (UploadProgressCard). */
+.canvas-upload-card {
+  /* The fill is BoardUI's accent; here it is the navbar's emerald. */
+  --color-accent-500: #10b981;
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  width: 300px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border: 1px solid rgb(6 95 70 / 0.1);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow:
+    0 1px 2px rgb(4 47 46 / 0.06),
+    0 12px 32px -8px rgb(4 47 46 / 0.18);
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  backdrop-filter: blur(8px);
+}
+
+/* BoardUI switches to dark tokens only for a .dark inside its scope; in the
+ * editor .dark sits above the card, so set BoardUI's dark values here. */
+.dark .canvas-upload-card {
+  --color-accent-500: #34d399;
+  --color-text-primary: #fafafa;
+  --color-border-button-default: #404040;
+  border-color: rgb(255 255 255 / 0.08);
+  background: rgb(28 28 34 / 0.96);
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.5);
+}
+
+.canvas-upload-cancel {
+  flex: none;
+  margin-top: -3px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gray-11, #5f6b68);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.canvas-upload-cancel:hover {
+  background: rgb(16 185 129 / 0.1);
+  color: #065f46;
+}
+
+.dark .canvas-upload-cancel:hover {
+  color: #6ee7b7;
+}
+
+.canvas-upload-cancel:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 1px;
+}

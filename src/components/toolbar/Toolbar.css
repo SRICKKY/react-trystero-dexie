@@ -1,0 +1,35 @@
+/*
+ * The toolbar's "More tools" menu: a soft emerald highlight, like the site
+ * navbar, instead of Radix's solid teal row.
+ */
+.editor-tools-menu {
+  --tools-menu-hover: #ecfdf5;
+  --tools-menu-press: #d1fae5;
+  --tools-menu-ink: #065f46;
+}
+
+.editor-tools-menu.dark,
+.dark .editor-tools-menu {
+  --tools-menu-hover: rgb(16 185 129 / 0.16);
+  --tools-menu-press: rgb(16 185 129 / 0.24);
+  --tools-menu-ink: #6ee7b7;
+}
+
+.editor-tools-menu .rt-BaseMenuItem[data-highlighted] {
+  background-color: var(--tools-menu-hover);
+  color: var(--tools-menu-ink);
+}
+
+.editor-tools-menu .rt-BaseMenuItem[data-highlighted]:active {
+  background-color: var(--tools-menu-press);
+}
+
+.editor-tools-menu .rt-BaseMenuItem[data-highlighted] svg {
+  color: inherit;
+}
+
+/* The shortcut keeps a quieter tone of the same emerald. */
+.editor-tools-menu .rt-BaseMenuItem[data-highlighted] .rt-BaseMenuShortcut {
+  color: var(--tools-menu-ink);
+  opacity: 0.7;
+}
