@@ -17,6 +17,7 @@ export function LocalShareDialog({
   onNameChange,
   onStart,
   onStop,
+  isHost = false,
 }: {
   /** The live link while a session is on. */
   link: string | null;
@@ -26,6 +27,8 @@ export function LocalShareDialog({
   /** Starts a session; resolves with its link. */
   onStart: () => Promise<string>;
   onStop: () => Promise<void>;
+  /** This browser started the session, so stopping ends it for everyone. */
+  isHost?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,9 +112,9 @@ export function LocalShareDialog({
               </p>
               <p className="local-share-note">
                 <span>
-                  Stopping the session disconnects you from the room. You keep
-                  the board in this browser, and anyone still in the room keeps
-                  drawing on their own copy.
+                  {isHost
+                    ? "You started this session, so stopping it ends it for everyone. Each person keeps the board in their browser."
+                    : "Stopping disconnects you from the session. You keep the board in this browser, and the others carry on without you."}
                 </span>
               </p>
               <div className="local-share-actions">
