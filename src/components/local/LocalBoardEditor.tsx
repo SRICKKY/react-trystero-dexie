@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import {
   Check,
@@ -29,7 +29,11 @@ import {
 } from "../../features/canvas/store";
 import type { SketchElement } from "../../types/element";
 import type { MermaidTheme } from "../../features/mermaid/renderMermaid";
-import { setExternalBoardPresence } from "../../features/collaboration/presence";
+import {
+  setExternalBoardPresence,
+  type SceneBounds,
+} from "../../features/collaboration/presence";
+import { useFollowMode } from "../../features/collaboration/useFollowMode";
 import type { CollaborationPresence } from "../../features/collaboration/presence";
 import {
   MAX_IMAGE_BYTES,
@@ -79,6 +83,33 @@ const MermaidDialog = lazy(() =>
 const GUEST_NAME_KEY = "sketchflow-local-guest-name";
 const PEER_COLORS = ["#0f766e", "#7c3aed", "#c2410c", "#2563eb", "#be185d"];
 const NO_PRESENTATION = { frames: [] };
+/** Peers already in the room when we join are greeted in one toast. */
+const JOIN_GREETING_WINDOW_MS = 4000;
+/**
+ * How long a host who closed the window has to come back (a reload) before
+ * the session counts as ended.
+ */
+const HOST_RETURN_GRACE_MS = 10_000;
+/** Most often a leader sends its view to followers. */
+const BOUNDS_INTERVAL_MS = 66;
+
+/** The part of the board on screen. */
+function visibleBounds(engine: CanvasEngine): SceneBounds {
+  const halfWidth = engine.viewport.width / (2 * engine.camera.zoom);
+  const halfHeight = engine.viewport.height / (2 * engine.camera.zoom);
+  return {
+    x1: engine.camera.x - halfWidth,
+    y1: engine.camera.y - halfHeight,
+    x2: engine.camera.x + halfWidth,
+    y2: engine.camera.y + halfHeight,
+  };
+}
+
+/** "Ana", "Ana and Ben", "Ana, Ben and Cy". */
+function listNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 function guestName(): string {
   try {
@@ -115,7 +146,6 @@ export function LocalBoardEditor({
 }) {
   const [board, setBoard] = useState(initialBoard);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const [engine, setEngine] = useState<CanvasEngine | null>(null);
   const engineRef = useRef(engine);
   engineRef.current = engine;
@@ -195,12 +225,73 @@ export function LocalBoardEditor({
         image: null,
         cursor: presence.cursor,
         selectedIds: [],
-        followingUserId: null,
-        bounds: null,
+        // Peers name us by our room id; the presence store calls us "local".
+        followingUserId:
+          presence.followingUserId &&
+          presence.followingUserId === roomRef.current?.selfId
+            ? "local"
+            : (presence.followingUserId ?? null),
+        bounds: presence.bounds ?? null,
       }),
     );
     setExternalBoardPresence(board.id, participants);
   }, [board.id]);
+
+  const isHost = Boolean(board.roomId) && board.hostedRoomId === board.roomId;
+  const isHostRef = useRef(isHost);
+  isHostRef.current = isHost;
+  /** The peer we follow, by their room id. */
+  const followingPeerRef = useRef<string | null>(null);
+  const lastBoundsSentRef = useRef(0);
+
+  /** What peers see of us: name, cursor, whom we follow, and our view if followed. */
+  const sendMyPresence = useCallback(() => {
+    const room = roomRef.current;
+    if (!room) return;
+    const current = engineRef.current;
+    const followed = [...presenceRef.current.values()].some(
+      (presence) => presence.followingUserId === room.selfId,
+    );
+    let bounds: SceneBounds | null = null;
+    if (current && followed) {
+      bounds = visibleBounds(current);
+      lastBoundsSentRef.current = Date.now();
+    }
+    room.sendPresence({
+      ...meRef.current,
+      cursor: current?.pointerWorld ?? null,
+      followingUserId: followingPeerRef.current,
+      bounds,
+      host: isHostRef.current,
+    });
+  }, []);
+
+  const setFollowTarget = useCallback(
+    (peerId: string | null) => {
+      followingPeerRef.current = peerId;
+      sendMyPresence();
+    },
+    [sendMyPresence],
+  );
+  const followMode = useFollowMode({
+    boardId: board.id,
+    userId: "local",
+    engine,
+    setFollowTarget,
+  });
+
+  /**
+   * Leaves the room here only: the board stays, and the next session gets
+   * a new link. Used when we stop, and when the host ends the session.
+   */
+  const leaveLiveSession = useCallback(async () => {
+    await updateLocalBoard(board.id, { roomId: null });
+    setBoard((value) => ({ ...value, roomId: null }));
+    // Drop ?room= so a reload doesn't join the room again.
+    if (new URLSearchParams(window.location.search).has("room")) {
+      navigate("/", { replace: true });
+    }
+  }, [board.id, navigate]);
 
   /** Image files a peer is already sending us, so each is asked for once. */
   const fetchingAssetsRef = useRef(new Set<string>());
@@ -251,7 +342,25 @@ export function LocalBoardEditor({
     if (!board.roomId) return;
     const presences = presenceRef.current;
     let cancelled = false;
+    let ended = false;
     let joined: LocalRoom | null = null;
+    const joinedAt = Date.now();
+    /** Peers whose arrival we've shown (or folded into the greeting). */
+    const announced = new Set<string>();
+    const alreadyHere: string[] = [];
+    let greetingTimer: number | null = null;
+    let hostGoneTimer: number | null = null;
+    /** Shown once per session, however many attempts fail. */
+    let connectFailureShown = false;
+    const nameOf = (peerId: string) =>
+      presenceRef.current.get(peerId)?.name ?? "Someone";
+
+    const endHere = (message: string) => {
+      if (ended) return;
+      ended = true;
+      toast.info(message);
+      void leaveLiveSession();
+    };
     void joinLocalRoom(board.roomId, {
       snapshotForPeer: () => ({
         name: board.name,
@@ -275,13 +384,82 @@ export function LocalBoardEditor({
       assetForPeer: async (assetId) =>
         (await getLocalAsset(assetId))?.blob ?? null,
       onPresence: (presence, peerId) => {
+        const previous = presenceRef.current.get(peerId);
         presenceRef.current.set(peerId, presence);
         publishPresence();
+        // The host coming back from a reload isn't news.
+        const hostReturning = Boolean(presence.host) && hostGoneTimer !== null;
+        if (!announced.has(peerId)) {
+          announced.add(peerId);
+          if (hostReturning) {
+            // Counted as here again, without a toast.
+          } else if (Date.now() - joinedAt < JOIN_GREETING_WINDOW_MS) {
+            // We just arrived: greet everyone already here in one toast.
+            alreadyHere.push(presence.name);
+            greetingTimer ??= window.setTimeout(() => {
+              greetingTimer = null;
+              if (!ended && alreadyHere.length > 0) {
+                toast.info(
+                  `You joined the session with ${listNames(alreadyHere)}.`,
+                );
+              }
+            }, 1200);
+          } else {
+            toast.info(`${presence.name} joined the session.`);
+          }
+        }
+        if (presence.host && hostGoneTimer !== null) {
+          // The host is back (a reload): the session goes on.
+          window.clearTimeout(hostGoneTimer);
+          hostGoneTimer = null;
+        }
+        // Someone started following us: send our view straight away.
+        const selfId = roomRef.current?.selfId;
+        if (
+          selfId &&
+          presence.followingUserId === selfId &&
+          previous?.followingUserId !== selfId
+        ) {
+          sendMyPresence();
+        }
+      },
+      onConnectFailed: (turnConfigured) => {
+        if (connectFailureShown) return;
+        connectFailureShown = true;
+        toast.error(
+          turnConfigured
+            ? "Couldn't connect to someone joining this session. Ask them to reload the page."
+            : "Couldn't connect to someone joining this session. One of your networks or browsers blocks direct connections.",
+        );
+      },
+      onEnded: (peerId) => {
+        endHere(
+          `${nameOf(peerId)} stopped the session. The board stays in this browser.`,
+        );
       },
       onPeersChange: (peerIds) => {
         let joinedNow = false;
-        for (const peerId of presenceRef.current.keys()) {
-          if (!peerIds.includes(peerId)) presenceRef.current.delete(peerId);
+        for (const [peerId, presence] of presenceRef.current) {
+          if (peerIds.includes(peerId)) continue;
+          presenceRef.current.delete(peerId);
+          if (ended || !announced.delete(peerId)) continue;
+          if (presence.host && !isHostRef.current) {
+            // The host closed the window. Give a reload time to come back.
+            if (hostGoneTimer !== null) window.clearTimeout(hostGoneTimer);
+            hostGoneTimer = window.setTimeout(() => {
+              hostGoneTimer = null;
+              const back = [...presenceRef.current.values()].some(
+                (other) => other.host,
+              );
+              if (!back) {
+                endHere(
+                  `${presence.name} closed the session. The board stays in this browser.`,
+                );
+              }
+            }, HOST_RETURN_GRACE_MS);
+          } else {
+            toast.info(`${presence.name} left the session.`);
+          }
         }
         for (const peerId of peerIds) {
           if (presenceRef.current.has(peerId)) continue;
@@ -295,12 +473,7 @@ export function LocalBoardEditor({
         }
         publishPresence();
         // Tell newcomers who we are without waiting for the mouse to move.
-        if (joinedNow) {
-          roomRef.current?.sendPresence({
-            ...meRef.current,
-            cursor: engineRef.current?.pointerWorld ?? null,
-          });
-        }
+        if (joinedNow) sendMyPresence();
       },
     }).then((room) => {
       if (cancelled) room.leave();
@@ -311,6 +484,8 @@ export function LocalBoardEditor({
     });
     return () => {
       cancelled = true;
+      if (greetingTimer !== null) window.clearTimeout(greetingTimer);
+      if (hostGoneTimer !== null) window.clearTimeout(hostGoneTimer);
       joined?.leave();
       roomRef.current = null;
       presences.clear();
@@ -320,7 +495,8 @@ export function LocalBoardEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board.id, board.roomId]);
 
-  // Send our cursor to peers, at most every 50 ms.
+  // Send our cursor to peers, at most every 50 ms, and our view to anyone
+  // following us whenever it moves.
   useEffect(() => {
     if (!board.roomId || !engine) return;
     let last = 0;
@@ -328,14 +504,36 @@ export function LocalBoardEditor({
       const now = Date.now();
       if (now - last < 50) return;
       last = now;
-      roomRef.current?.sendPresence({
-        ...meRef.current,
-        cursor: engine.pointerWorld ?? null,
-      });
+      sendMyPresence();
     };
+    let trailing: number | null = null;
+    const onCamera = () => {
+      const selfId = roomRef.current?.selfId;
+      const followed = [...presenceRef.current.values()].some(
+        (presence) => presence.followingUserId === selfId,
+      );
+      if (!followed) return;
+      const wait = BOUNDS_INTERVAL_MS - (Date.now() - lastBoundsSentRef.current);
+      if (wait <= 0) sendMyPresence();
+      // Always end on the final view, after the last throttled send.
+      if (trailing !== null) window.clearTimeout(trailing);
+      trailing = window.setTimeout(sendMyPresence, BOUNDS_INTERVAL_MS);
+    };
+    // Closing or reloading the tab: tell peers now rather than letting
+    // their connection to us time out.
+    const onPageHide = () => roomRef.current?.sayGoodbye();
+    window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pointermove", onMove);
-    return () => window.removeEventListener("pointermove", onMove);
-  }, [board.roomId, engine]);
+    const stopCamera = engine.on("camera", onCamera);
+    const stopViewport = engine.on("viewport", onCamera);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pointermove", onMove);
+      stopCamera();
+      stopViewport();
+      if (trailing !== null) window.clearTimeout(trailing);
+    };
+  }, [board.roomId, engine, sendMyPresence]);
 
   function renameMe(value: string) {
     const name = value.slice(0, 40);
@@ -346,23 +544,17 @@ export function LocalBoardEditor({
     } catch {
       // Storage blocked: the name lasts for this visit.
     }
-    roomRef.current?.sendPresence({
-      ...meRef.current,
-      cursor: engineRef.current?.pointerWorld ?? null,
-    });
+    sendMyPresence();
   }
 
   /**
-   * Leaves the room for good: the board stays here, and the next session
-   * gets a new link. Others in the room keep their own copies.
+   * Stop session. Everyone keeps the board in their browser. When the host
+   * stops, the session ends for everyone; anyone else just leaves it.
    */
   async function stopLiveSession(): Promise<void> {
-    await updateLocalBoard(board.id, { roomId: null });
-    setBoard((value) => ({ ...value, roomId: null }));
-    // Drop ?room= so a reload doesn't join the room again.
-    if (searchParams.has("room")) {
-      navigate("/", { replace: true });
-    }
+    // The host's stop ends the session for everyone in it.
+    if (isHostRef.current) await roomRef.current?.endSession();
+    await leaveLiveSession();
   }
 
   /** Gives the board a live room (once) and returns its link. */
@@ -370,8 +562,8 @@ export function LocalBoardEditor({
     let roomId = board.roomId;
     if (!roomId) {
       roomId = newRoomId();
-      await updateLocalBoard(board.id, { roomId });
-      setBoard((value) => ({ ...value, roomId }));
+      await updateLocalBoard(board.id, { roomId, hostedRoomId: roomId });
+      setBoard((value) => ({ ...value, roomId, hostedRoomId: roomId }));
     }
     return roomLink(roomId);
   }
@@ -523,7 +715,9 @@ export function LocalBoardEditor({
                   currentUser={{ name: myName, email: "", image: null }}
                   state="connected"
                   error={null}
-                  followingUserId={null}
+                  followingUserId={followMode.followingUserId}
+                  onFollow={followMode.follow}
+                  onStopFollowing={followMode.stopFollowing}
                 />
               ) : (
                 <Button asChild className="local-signup">
@@ -536,6 +730,7 @@ export function LocalBoardEditor({
                 onNameChange={renameMe}
                 onStart={startLiveSession}
                 onStop={stopLiveSession}
+                isHost={isHost}
               />
               {!sidebarOpen ? (
                 <IconButton

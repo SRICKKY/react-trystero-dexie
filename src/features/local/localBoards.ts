@@ -11,6 +11,8 @@ export type LocalBoard = {
   elements: SketchElement[];
   /** The live-collaboration room this board is shared in, if any. */
   roomId: string | null;
+  /** The room this browser started (it's the host there), if any. */
+  hostedRoomId?: string | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -138,7 +140,9 @@ export async function applyLocalChanges(
 
 export async function updateLocalBoard(
   id: string,
-  changes: Partial<Pick<LocalBoard, "name" | "roomId" | "elements">>,
+  changes: Partial<
+    Pick<LocalBoard, "name" | "roomId" | "hostedRoomId" | "elements">
+  >,
 ): Promise<void> {
   await db().boards.update(id, { ...changes, updatedAt: Date.now() });
 }

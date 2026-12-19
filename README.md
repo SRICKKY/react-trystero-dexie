@@ -20,6 +20,10 @@ The build is static files, so any static host works. Serve `index.html` for unkn
 | Variable | Default | What it sets |
 |---|---|---|
 | `VITE_SKETCHFLOW_URL` | `https://sketchflow.online` | Where "Sign up" and "Create a workspace" lead |
+| `VITE_TURN_URLS` | none | Comma-separated `turn:`/`turns:` URLs that relay sessions when browsers can't connect directly |
+| `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` | none | The TURN server's username and password |
+
+These are read at build time and end up in the page, so anyone can see the TURN credentials. Use a TURN account with a usage cap.
 
 ## What's on the board
 
@@ -27,7 +31,9 @@ The build is static files, so any static host works. Serve `index.html` for unkn
 - **Images:** picked, pasted or dropped. Up to 30 per board, 5 MB each.
 - **Diagrams:** Mermaid source turned into a vector diagram (More tools > Mermaid to SketchFlow), and edited again later.
 - **Menu:** command palette, import and export (PNG, SVG, PDF, JSON), quick-create settings, light, dark or system theme, canvas colour, reset.
-- **Live sessions:** Share > Start session makes a link (and a QR code). Everyone with it draws together, with names, cursors and avatars. Stop session leaves the room; the board stays in this browser.
+- **Live sessions:** Share > Start session makes a link (and a QR code). Everyone with it draws together, with names, cursors and avatars. A toast says when someone joins or leaves.
+  - **Follow:** pick someone in the avatar list to see what they see. Your view tracks theirs until you move it yourself or press Stop.
+  - **Stopping:** when the person who started the session stops it or closes their tab, it ends for everyone, with a toast saying so. A reload within 10 seconds doesn't end it. When anyone else stops, they just leave. Everyone keeps the board in their own browser.
 
 Presentations, comments and read-only links come with a paid SketchFlow workspace, so their buttons lead there.
 
@@ -48,7 +54,8 @@ Presentations, comments and read-only links come with a paid SketchFlow workspac
 
 ## Limits to know about
 
-- **Connections:** with no relay server (TURN), direct connections fail on some networks, such as strict company firewalls, some mobile carriers and some VPNs. People there can't join.
+- **Connections:** without a TURN server, direct connections fail on some networks (strict company firewalls, some mobile carriers, some VPNs), and wherever the browser can't use the network for WebRTC. People there can't join, and the session shows a toast saying the connection failed. Setting `VITE_TURN_URLS` fixes the network cases.
+- **Firefox on macOS:** if Firefox finds no network addresses for WebRTC, it can't connect to anyone. Check that Firefox has the Local Network permission (System Settings > Privacy & Security > Local Network), then restart Firefox.
 - **Relays:** finding peers depends on public Nostr relays. If they're down, joining fails or is slow.
 - **Edits at the same moment:** two people changing the same shape at the same moment can end up seeing different results, because no one decides which edit wins.
 - **Deletions after reconnecting:** joining swaps whole boards and merges them, so a shape deleted while someone was away can come back.
