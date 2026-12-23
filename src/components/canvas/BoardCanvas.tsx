@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CanvasEngine } from "../../features/canvas/engine/CanvasEngine";
 import { useUIStore } from "../../features/canvas/store";
+import { ElementLinkOverlay } from "./ElementLinkOverlay";
+import { useLinkStore } from "../../features/links/linkStore";
+import { useElementLinkHash } from "../../features/links/useElementLinks";
 import {
   styleFromElement,
   isEditableText,
@@ -116,6 +119,7 @@ export function BoardCanvas({
   viewModeRef.current = viewMode;
   const lastReadOnlyRef = useRef(readOnly);
   const [engine, setEngine] = useState<CanvasEngine | null>(null);
+  useElementLinkHash(engine);
   const [, setTick] = useState(0);
   const [quickCreateAnnouncement, setQuickCreateAnnouncement] = useState("");
   const quickCreateHintShown = useRef(false);
@@ -338,6 +342,20 @@ export function BoardCanvas({
         instance.focusTextEditor();
         return;
       }
+      if (meta && !event.shiftKey && event.key.toLowerCase() === "k") {
+        const host = instance.selectedLinkHost();
+        if (host && !host.locked) {
+          event.preventDefault();
+          const link = host.link;
+          useLinkStore
+            .getState()
+            .openEditor(
+              host.id,
+              link?.startsWith("#") ? "element" : "web",
+            );
+        }
+        return;
+      }
       if (meta && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) instance.redo();
@@ -378,6 +396,13 @@ export function BoardCanvas({
       }
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
+        // A selected link badge: remove the link, keep the element.
+        const badgeId = useLinkStore.getState().activeBadgeId;
+        if (badgeId) {
+          if (instance.setElementLink(badgeId, null)) toastLinkRemoved();
+          useLinkStore.getState().setActiveBadge(null);
+          return;
+        }
         instance.deleteSelected();
       }
       if (event.key === "Escape") {
@@ -610,6 +635,9 @@ export function BoardCanvas({
           <TextOverlay engine={engine} />
           <FrameNameOverlay engine={engine} />
           <UnlockButton engine={engine} disabled={readOnly} />
+          {engine ? (
+            <ElementLinkOverlay engine={engine} readOnly={readOnly} />
+          ) : null}
         </>
       ) : null}
       <input
@@ -710,6 +738,10 @@ function RemoteCursors({
       </div>
     );
   });
+}
+
+function toastLinkRemoved(): void {
+  toast.success("Link removed");
 }
 
 function syncTextStyleFromEngine(instance: CanvasEngine): void {

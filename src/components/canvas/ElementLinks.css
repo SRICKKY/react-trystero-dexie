@@ -1,0 +1,442 @@
+/* Element links: badges, hover preview, jump pulse, picker and editor.
+ * This app has no shared chrome tokens, so the layer sets its own (the same
+ * values as SketchFlow's), and the dark canvas gets dark chrome. */
+.element-links-layer {
+  --bg-canvas: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-panel-hover: #f1f7f5;
+  --border-subtle: #dfe9e6;
+  --text-primary: #131b2e;
+  --text-secondary: #5b6878;
+  --link-accent: #0f766e;
+  --link-accent-soft: #d1fae5;
+  --link-accent-ink: #ffffff;
+  --link-danger: #b42318;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board-editor-root[data-theme="dark"] .element-links-layer {
+  --bg-canvas: #121212;
+  --bg-panel: #1b1d1d;
+  --bg-panel-hover: #252928;
+  --border-subtle: #2f3634;
+  --text-primary: #ebebeb;
+  --text-secondary: #a3aeab;
+  --link-accent: #2dd4bf;
+  --link-accent-soft: #134e48;
+  --link-accent-ink: #062b27;
+  --link-danger: #f97066;
+}
+
+.element-links-layer > * {
+  pointer-events: auto;
+}
+
+.element-link-badge {
+  position: absolute;
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-panel);
+  color: var(--link-accent);
+  box-shadow: 0 2px 8px rgb(6 78 59 / 0.16);
+  cursor: pointer;
+}
+
+.element-link-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.element-link-badge:hover,
+.element-link-badge[data-active] {
+  border-color: var(--link-accent);
+  background: var(--link-accent);
+  color: var(--link-accent-ink);
+}
+
+.element-link-badge[data-kind="invalid"] {
+  color: var(--text-secondary);
+}
+
+.element-link-badge:focus-visible,
+.element-link-preview button:focus-visible,
+.link-editor button:focus-visible,
+.link-editor-input:focus-visible {
+  outline: 2px solid var(--link-accent);
+  outline-offset: 2px;
+}
+
+.element-link-preview {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px rgb(6 78 59 / 0.16);
+  font-size: 13px;
+}
+
+.element-link-preview button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.element-link-preview button:hover {
+  background: var(--bg-panel-hover);
+}
+
+.element-link-preview-destination {
+  min-width: 0;
+  max-width: 220px;
+  padding: 4px 8px;
+}
+
+.element-link-preview-destination svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--link-accent);
+}
+
+.element-link-preview-destination span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.element-link-preview-action {
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary) !important;
+}
+
+.element-link-preview-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.element-link-pulse,
+.element-link-picker-target {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--link-accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.element-link-pulse {
+  animation: element-link-pulse 1.6s ease-out forwards;
+}
+
+@keyframes element-link-pulse {
+  0% {
+    opacity: 0;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--link-accent) 45%, transparent);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    box-shadow: 0 0 0 10px
+      color-mix(in srgb, var(--link-accent) 0%, transparent);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .element-link-pulse {
+    animation: element-link-fade 1.6s linear forwards;
+  }
+}
+
+@keyframes element-link-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.element-link-picker {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.element-link-picker-target {
+  background: color-mix(in srgb, var(--link-accent) 10%, transparent);
+}
+
+.element-link-picker-hint {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--link-accent);
+  color: var(--link-accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.link-editor {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 10px 30px rgb(6 78 59 / 0.16);
+  font-size: 13px;
+}
+
+.link-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.link-editor-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.link-editor-icon-button {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.link-editor-icon-button:hover {
+  background: var(--bg-panel-hover);
+}
+
+.link-editor-icon-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.link-editor-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-panel-hover);
+}
+
+.link-editor-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.link-editor-tab svg {
+  width: 14px;
+  height: 14px;
+}
+
+.link-editor-tab[aria-selected="true"] {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+.link-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.link-editor-label {
+  color: var(--text-secondary);
+  font-weight: 550;
+}
+
+.link-editor-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.link-editor-input[aria-invalid="true"] {
+  border-color: var(--link-danger);
+}
+
+.link-editor-error {
+  margin: 0;
+  color: var(--link-danger);
+}
+
+.link-editor-search {
+  position: relative;
+}
+
+.link-editor-search svg {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.link-editor-search .link-editor-input {
+  padding-left: 29px;
+}
+
+.link-editor-list {
+  max-height: 208px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.link-editor-row {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-editor-row:hover,
+.link-editor-row[aria-current="true"] {
+  background: var(--bg-panel-hover);
+}
+
+.link-editor-row[aria-current="true"] .link-editor-row-type {
+  color: var(--link-accent);
+}
+
+.link-editor-row-type {
+  flex: 0 0 72px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.link-editor-row-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-editor-row-label--empty {
+  color: var(--text-secondary);
+  font-style: italic;
+  /* Room for the slant, so the last letter isn't clipped. */
+  padding-right: 2px;
+}
+
+.link-editor-empty {
+  padding: 10px 8px;
+  color: var(--text-secondary);
+}
+
+.link-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.link-editor-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-editor-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.link-editor-button:hover {
+  background: var(--bg-panel-hover);
+}
+
+.link-editor-button[data-variant="primary"] {
+  border-color: transparent;
+  background: var(--link-accent);
+  color: var(--link-accent-ink);
+}
+
+.link-editor-button[data-variant="danger"] {
+  margin-right: auto;
+  color: var(--link-danger);
+}
