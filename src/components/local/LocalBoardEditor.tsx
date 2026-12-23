@@ -10,7 +10,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import {
-  Check,
   CloudUpload,
   Maximize2,
   PanelRight,
@@ -19,7 +18,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { Badge, Button, Flex, IconButton, Text, Theme } from "@radix-ui/themes";
+import { Button, Flex, IconButton, Text, Theme } from "@radix-ui/themes";
 import type { CanvasEngine } from "../../features/canvas/engine/CanvasEngine";
 import { MIN_ZOOM } from "../../features/canvas/geometry/coordinates";
 import {
@@ -887,9 +886,9 @@ export function LocalBoardEditor({
               align="center"
               gap="3"
             >
-              <Badge color="gray" variant="soft" size="2" highContrast>
-                <Check className="h-3 w-3" /> Saved in this browser
-              </Badge>
+              <span className="local-saved" title="Saved in this browser">
+                <span className="local-saved-dot" aria-hidden="true" /> Saved
+              </span>
               <BoardCornerActions onHelp={() => setHelpOpen(true)} />
             </Flex>
           </footer>
