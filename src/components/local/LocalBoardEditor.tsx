@@ -11,6 +11,8 @@ import { useNavigate } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import {
   CloudUpload,
+  Coffee,
+  Eye,
   Maximize2,
   PanelRight,
   Redo2,
@@ -65,6 +67,7 @@ import {
 import { ShortcutsDialog } from "../editor/ShortcutsDialog";
 import { BoardCornerActions } from "../editor/BoardCornerActions";
 import { BoardUiLayer } from "../boardui/portal";
+import { Button as BoardUiButton } from "../boardui/button";
 import "../boardui/generated.css";
 import "./LocalBoard.css";
 import { AppMenu } from "../editor/AppMenu";
@@ -180,6 +183,10 @@ export function LocalBoardEditor({
   const setIconLibraryOpen = useUIStore((s) => s.setIconLibraryOpen);
   const minimapCollapsed = useUIStore((s) => s.minimapCollapsed);
   const propertiesVisible = useUIStore((s) => s.propertiesVisible);
+  // Zen mode keeps only the toolbar; view mode hides it too and stops
+  // editing. Both show an exit button, as on workspace boards.
+  const zenMode = useUIStore((s) => s.zenMode);
+  const viewMode = useUIStore((s) => s.viewMode);
   const canvasBackground = useUIStore((s) => s.canvasBackground);
   const setCanvasBackground = useUIStore((s) => s.setCanvasBackground);
   const setSaveStatus = useUIStore((s) => s.setSaveStatus);
@@ -196,6 +203,15 @@ export function LocalBoardEditor({
     update();
     mediaQuery.addEventListener("change", update);
     return () => mediaQuery.removeEventListener("change", update);
+  }, []);
+
+  // ⌘' grid, ⌥S snap, ⌥Z zen mode, ⌥R view mode, ⌥/ style panel.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      toggleCanvasSettingFromKey(event);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   // Swap the paper for its pair in the other theme, as workspace boards do.
@@ -661,7 +677,7 @@ export function LocalBoardEditor({
     <Theme appearance={resolvedCanvasTheme}>
       <BoardUiLayer dark={resolvedCanvasTheme === "dark"}>
         <div
-          className="board-editor-root local-board-root relative h-dvh overflow-hidden"
+          className={`board-editor-root local-board-root relative h-dvh overflow-hidden ${zenMode ? "is-zen" : ""} ${viewMode ? "is-view-mode" : ""}`}
           data-theme={resolvedCanvasTheme}
           data-camera-editor-root=""
           style={
@@ -678,6 +694,7 @@ export function LocalBoardEditor({
             userId="local"
             initialElements={board.elements}
             readOnly={false}
+            viewMode={viewMode}
             onEngine={setEngine}
             onImageImport={addImages}
             resolveImageUrl={assetUrl}
@@ -788,7 +805,7 @@ export function LocalBoardEditor({
             </div>
           ) : null}
 
-          {propertiesVisible ? (
+          {propertiesVisible && !viewMode ? (
             <div
               className="board-editor-chrome board-properties-dock pointer-events-none absolute top-20 bottom-16 left-4 z-10 max-h-full"
               data-camera-inset=""
@@ -805,6 +822,24 @@ export function LocalBoardEditor({
                   setMermaid({ source, theme, editingId: id })
                 }
               />
+            </div>
+          ) : null}
+
+          {zenMode || viewMode ? (
+            <div className="board-mode-exit pointer-events-auto absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+              <BoardUiButton
+                type="button"
+                variant="secondary"
+                size="small"
+                leadingIcon={zenMode ? Coffee : Eye}
+                onClick={() => {
+                  const ui = useUIStore.getState();
+                  if (zenMode) ui.setZenMode(false);
+                  else ui.setViewMode(false);
+                }}
+              >
+                {zenMode ? "Exit zen mode" : "Exit view mode"}
+              </BoardUiButton>
             </div>
           ) : null}
 
@@ -893,7 +928,7 @@ export function LocalBoardEditor({
             </Flex>
           </footer>
 
-          {sidebarOpen ? (
+          {sidebarOpen && !zenMode ? (
             <BoardSidebar
               activeTab={sidebarTab}
               commentCount={0}
@@ -902,7 +937,7 @@ export function LocalBoardEditor({
               onContentElement={setSidebarContent}
             />
           ) : null}
-          {sidebarOpen ? (
+          {sidebarOpen && !zenMode ? (
             <LocalSidebarPanel tab={sidebarTab} container={sidebarContent} />
           ) : null}
           <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
@@ -924,4 +959,46 @@ export function LocalBoardEditor({
       </BoardUiLayer>
     </Theme>
   );
+}
+
+/**
+ * Keyboard shortcuts for the canvas view settings, as in the right-click
+ * menu: ⌘' grid, ⌥S snap to objects, ⌥Z zen mode, ⌥R view mode and ⌥/ the
+ * style panel. Uses `code`, since Option changes `key` on a Mac.
+ */
+function toggleCanvasSettingFromKey(event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  if (
+    target &&
+    (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+      target.isContentEditable)
+  ) {
+    return false;
+  }
+  const ui = useUIStore.getState();
+  const meta = event.metaKey || event.ctrlKey;
+  if (meta && !event.altKey && !event.shiftKey && event.code === "Quote") {
+    event.preventDefault();
+    ui.setCanvasPreference("gridEnabled", !ui.gridEnabled);
+    return true;
+  }
+  if (!event.altKey || meta || event.shiftKey) return false;
+  switch (event.code) {
+    case "KeyS":
+      ui.setCanvasPreference("snapToObjects", !ui.snapToObjects);
+      break;
+    case "KeyZ":
+      ui.setZenMode(!ui.zenMode);
+      break;
+    case "KeyR":
+      ui.setViewMode(!ui.viewMode);
+      break;
+    case "Slash":
+      ui.setCanvasPreference("propertiesVisible", !ui.propertiesVisible);
+      break;
+    default:
+      return false;
+  }
+  event.preventDefault();
+  return true;
 }
