@@ -31,6 +31,7 @@ import {
   Type,
   Copy,
   FileCode2,
+  Link as LinkIcon,
   LockKeyhole,
   Trash2,
   UnlockKeyhole,
@@ -41,6 +42,7 @@ import type { CanvasEngine } from "../../features/canvas/engine/CanvasEngine";
 import { inkOnPaper } from "../../features/canvas/renderers/ink";
 import type { MermaidTheme } from "../../features/mermaid/renderMermaid";
 import { useUIStore } from "../../features/canvas/store";
+import { useLinkStore } from "../../features/links/linkStore";
 import { colorsMatch, normalizeHex, pickerHex, shadesOf } from "../../lib/color";
 import { loadCanvasFont } from "../../features/canvas/fonts";
 import { FONT_STACK } from "../../features/canvas/renderers/style";
@@ -880,6 +882,7 @@ export function PropertiesPanel({
                   <LockKeyhole className="h-4 w-4" />
                 )}
               </OptionButton>
+              <LinkButton engine={engine} disabled={disabled} />
               <OptionButton
                 disabled={disabled}
                 ariaLabel="Delete selected"
@@ -1170,6 +1173,45 @@ function Section({
 
 function OptionRow({ children }: { children: ReactNode }) {
   return <div className="properties-panel-options">{children}</div>;
+}
+
+/** Add or edit the link of the selected element (or entity), like ⌘K. */
+function LinkButton({
+  engine,
+  disabled,
+}: {
+  engine: CanvasEngine | null | undefined;
+  disabled?: boolean;
+}) {
+  // Re-read when the selection or the elements change, so the button
+  // shows a link as soon as one is added.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!engine) return;
+    const bump = () => setTick((n) => n + 1);
+    const offs = (["selection", "change", "history", "remote"] as const).map(
+      (event) => engine.on(event, bump),
+    );
+    return () => offs.forEach((off) => off());
+  }, [engine]);
+  const host = engine?.selectedLinkHost() ?? null;
+  const hasLink = Boolean(host?.link);
+  return (
+    <OptionButton
+      disabled={disabled || !host || host.locked}
+      active={hasLink}
+      ariaLabel={hasLink ? "Edit link" : "Add link"}
+      title={hasLink ? "Edit link (⌘K)" : "Add link (⌘K)"}
+      onClick={() => {
+        if (!host) return;
+        useLinkStore
+          .getState()
+          .openEditor(host.id, host.link?.startsWith("#") ? "element" : "web");
+      }}
+    >
+      <LinkIcon className="h-4 w-4" />
+    </OptionButton>
+  );
 }
 
 function OptionButton({

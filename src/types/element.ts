@@ -77,6 +77,11 @@ export interface BaseElement {
   frameId?: string | null;
   zIndex: number;
   locked: boolean;
+  /**
+   * Where the element's link badge goes: a web address, or `#element=<id>`
+   * for another element on this board (see features/links/linkUtils.ts).
+   */
+  link?: string | null;
 }
 
 export interface RectangleElement extends BaseElement {

@@ -38,6 +38,7 @@ import {
   isElbowArrow,
 } from "../canvas/geometry/elbow";
 import { downloadBlob } from "./json";
+import { parseLink } from "../links/linkUtils";
 import type { Bounds } from "../canvas/geometry/bounds";
 
 const PAD = 48;
@@ -389,7 +390,10 @@ export function createSvg(
   const clips = new Map<string, string>();
   const body = ordered
     .map((element, index) => {
-      const svg = elementToSvg(element, `fill-pattern-${index}`);
+      const svg = withWebLink(
+        element,
+        elementToSvg(element, `fill-pattern-${index}`),
+      );
       const frame = clippingFrame(element, byId);
       if (!frame || !svg) return svg;
       const id = `frame-clip-${frame.id.replace(/[^\w-]/g, "")}`;
@@ -421,6 +425,13 @@ export function createSvg(
   ${body}
 </svg>`;
   return svg;
+}
+
+/** Elements with a web link stay clickable in the SVG. */
+function withWebLink(element: SketchElement, svg: string): string {
+  const parsed = svg ? parseLink(element.link) : null;
+  if (parsed?.kind !== "web") return svg;
+  return `<a href="${esc(parsed.url)}" target="_blank" rel="noopener noreferrer">${svg}</a>`;
 }
 
 export function exportSvg(

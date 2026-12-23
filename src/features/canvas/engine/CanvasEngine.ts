@@ -122,6 +122,7 @@ import {
   type EnclosedRegion,
 } from "./regionFill";
 import { inkOnPaper } from "../renderers/ink";
+import { remapElementLink } from "../../links/linkUtils";
 import { FILL_TOOL_CURSOR, resizeCursor } from "./cursors";
 import { idsInsideLasso } from "./lasso";
 import { cycleElementType } from "./cycleShape";
@@ -661,6 +662,127 @@ export class CanvasEngine {
       if (af !== bf) return af - bf;
       return a.zIndex - b.zIndex;
     });
+  }
+
+  /** The drawing canvas, for overlays that listen to the pointer on it. */
+  get canvasElement(): HTMLCanvasElement {
+    return this.canvas;
+  }
+
+  /** One element by id, as stored (do not change it in place). */
+  getElement(id: string): SketchElement | null {
+    return this.elements.get(id) ?? null;
+  }
+
+  /** Every element by id, as stored (read only). */
+  get elementMap(): ReadonlyMap<string, SketchElement> {
+    return this.elements;
+  }
+
+  /**
+   * Set or clear (null) an element's link as one undo step. Locked
+   * elements and read-only boards keep theirs. Returns whether it changed.
+   */
+  setElementLink(id: string, link: string | null): boolean {
+    if (this.readOnly) return false;
+    const el = this.elements.get(id);
+    if (!el || el.locked) return false;
+    if ((el.link ?? null) === link) return false;
+    const before = cloneElement(el);
+    // Cleared links are kept as null so the change syncs and saves.
+    const after = { ...cloneElement(el), link } as SketchElement;
+    this.elements.set(id, after);
+    this.dirty.add(id);
+    this.history.push({
+      label: link ? "Link" : "Remove link",
+      undo: () => this.replaceElements([before]),
+      redo: () => this.replaceElements([cloneElement(after)]),
+    });
+    this.emit("history");
+    this.emit("change");
+    this.requestRender();
+    return true;
+  }
+
+  /**
+   * Centre the camera on an element, zooming out only if it doesn't fit.
+   * Animated unless the person prefers reduced motion.
+   */
+  focusElement(id: string): boolean {
+    const el = this.elements.get(id);
+    if (!el) return false;
+    const bounds = getAabb(el);
+    const margin = 96;
+    const fit = clampZoom(
+      Math.min(
+        Math.max(1, this.viewport.width - margin * 2) /
+          Math.max(1, bounds.width),
+        Math.max(1, this.viewport.height - margin * 2) /
+          Math.max(1, bounds.height),
+      ),
+    );
+    const target = {
+      x: bounds.x + bounds.width / 2,
+      y: bounds.y + bounds.height / 2,
+      zoom: Math.min(this.camera.zoom, fit),
+    };
+    if (prefersReducedMotion()) {
+      this.interruptCameraAnimation(false);
+      this.camera.restore(target);
+      this.emit("camera");
+      this.requestRender();
+    } else {
+      this.animateCameraTo(target);
+    }
+    return true;
+  }
+
+  /**
+   * The topmost element under a screen point, for links: a shape's label
+   * counts as the shape.
+   */
+  linkableElementAt(screen: Point): SketchElement | null {
+    const hit = this.hitTest(this.camera.screenToWorld(screen, this.viewport));
+    if (!hit) return null;
+    const entityBox = this.entityBoxOf(hit.id);
+    if (entityBox) return entityBox;
+    if (hit.type === "text" && hit.containerId) {
+      return this.elements.get(hit.containerId) ?? hit;
+    }
+    return hit;
+  }
+
+  /**
+   * The element a link belongs to for the current selection: the one
+   * selected element, or an entity's box when its whole group is selected.
+   */
+  selectedLinkHost(): SketchElement | null {
+    const selected = this.selectedElements();
+    if (selected.length === 1) {
+      return this.entityBoxOf(selected[0]!.id) ?? selected[0]!;
+    }
+    const box = selected[0] ? this.entityBoxOf(selected[0].id) : null;
+    if (!box?.groupId) return null;
+    const group = new Set(idsInGroup(box.groupId, this.elements));
+    return selected.length === group.size &&
+      selected.every((element) => group.has(element.id))
+      ? box
+      : null;
+  }
+
+  /**
+   * The box of the entity an element belongs to (the box itself, its
+   * title, divider or fields), or null when it isn't part of one.
+   */
+  entityBoxOf(id: string): SketchElement | null {
+    const element = this.elements.get(id);
+    if (!element?.groupId) return null;
+    const members = idsInGroup(element.groupId, this.elements)
+      .map((memberId) => this.elements.get(memberId))
+      .filter((member): member is SketchElement => Boolean(member));
+    const title = members.find((member) => member.type === "text");
+    if (!title || !this.entityParts(title.id)) return null;
+    return members.find((member) => member.type === "rectangle") ?? null;
   }
 
   getElementsByIds(ids: ReadonlySet<string>): SketchElement[] {
@@ -2444,6 +2566,8 @@ export class CanvasEngine {
         copy.startBinding = remapBinding(copy.startBinding ?? null, idMap);
         copy.endBinding = remapBinding(copy.endBinding ?? null, idMap);
       }
+      // A link to another copied element points at its copy.
+      if (copy.link) copy.link = remapElementLink(copy.link, idMap);
       copy.x += dx;
       copy.y += dy;
       copy.zIndex = z++;

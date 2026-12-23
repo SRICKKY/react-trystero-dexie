@@ -44,6 +44,7 @@ import {
 } from "../../features/canvas/store";
 import { deserializeBoard } from "../../features/export/json";
 import { ExportDialog } from "./ExportDialog";
+import { canvasPaletteCommands } from "./canvasPaletteCommands";
 import { QuickCreateSettingsDialog } from "./QuickCreateSettingsDialog";
 import {
   CommandPalette,
@@ -346,6 +347,10 @@ export function AppMenu({
               ]
             : []),
         ]
+      : []),
+    // Built only while the palette is open, from the current selection.
+    ...(engine && commandPaletteOpen
+      ? canvasPaletteCommands(engine, { canEdit })
       : []),
     ...toolCommands,
     ...(canEdit

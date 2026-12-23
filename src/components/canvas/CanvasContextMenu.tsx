@@ -13,6 +13,8 @@ import {
   GitCommitVertical,
   Grid3x3,
   Group,
+  Link,
+  Link2,
   Lock,
   LockOpen,
   Magnet,
@@ -22,6 +24,7 @@ import {
   SendToBack,
   SlidersHorizontal,
   Ungroup,
+  Unlink,
   type LucideIcon,
 } from "lucide-react";
 import type { Key, Selection } from "react-aria-components";
@@ -29,6 +32,8 @@ import type { CanvasEngine } from "../../features/canvas/engine/CanvasEngine";
 import { createPngBlob } from "../../features/export/png";
 import { createSvg } from "../../features/export/svg";
 import { useUIStore } from "../../features/canvas/store";
+import { useLinkStore } from "../../features/links/linkStore";
+import { copyElementAddress } from "../../features/links/useElementLinks";
 import {
   ContextMenu,
   ContextMenuItem,
@@ -83,6 +88,9 @@ const ForwardIcon = menuIcon(ArrowUp);
 const BackwardIcon = menuIcon(ArrowDown);
 const BackIcon = menuIcon(SendToBack);
 const UnlockIcon = menuIcon(LockOpen);
+const LinkIcon = menuIcon(Link);
+const CopyLinkIcon = menuIcon(Link2);
+const UnlinkIcon = menuIcon(Unlink);
 
 /**
  * BoardUI's dark disabled text (neutral-800) almost matches the dark menu
@@ -144,6 +152,9 @@ type MenuTarget = {
   canGroup: boolean;
   canUngroup: boolean;
   locked: boolean;
+  /** The one element the menu acts on, for its link items. */
+  linkElementId: string | null;
+  hasLink: boolean;
 };
 
 export function CanvasContextMenu({
@@ -166,6 +177,8 @@ export function CanvasContextMenu({
     canGroup: false,
     canUngroup: false,
     locked: false,
+    linkElementId: null,
+    hasLink: false,
   });
   return (
     <ContextMenuTrigger
@@ -190,6 +203,7 @@ export function CanvasContextMenu({
           canGroup: !onCanvas && engine.canGroupSelection(),
           canUngroup: !onCanvas && engine.canUngroupSelection(),
           locked: !onCanvas && engine.selectionIsLocked(),
+          ...linkTarget(engine, onCanvas),
         });
       }}
     >
@@ -197,6 +211,15 @@ export function CanvasContextMenu({
       {engine ? <CanvasMenu engine={engine} target={target} /> : null}
     </ContextMenuTrigger>
   );
+}
+
+function linkTarget(
+  engine: CanvasEngine,
+  onCanvas: boolean,
+): Pick<MenuTarget, "linkElementId" | "hasLink"> {
+  // One element, or a whole entity (its box).
+  const element = onCanvas ? null : engine.selectedLinkHost();
+  return { linkElementId: element?.id ?? null, hasLink: Boolean(element?.link) };
 }
 
 function CanvasMenu({
@@ -209,6 +232,8 @@ function CanvasMenu({
   const view = useViewSettings();
   const editable = !engine.readOnly;
   const { onCanvas, renamableFrameId, canGroup, canUngroup, locked } = target;
+  const { linkElementId, hasLink } = target;
+  const canEditLink = Boolean(linkElementId) && editable && !locked;
   const showShapeActions = !onCanvas && editable;
   const empty = engine.getElements().length === 0;
   // An editor in View mode can switch it off; a viewer has nothing to leave.
@@ -242,6 +267,22 @@ function CanvasMenu({
         break;
       case "lock":
         engine.toggleLockSelected();
+        break;
+      case "edit-link":
+        if (linkElementId) {
+          const link = engine.getElement(linkElementId)?.link;
+          useLinkStore
+            .getState()
+            .openEditor(linkElementId, link?.startsWith("#") ? "element" : "web");
+        }
+        break;
+      case "copy-element-link":
+        if (linkElementId) void copyElementAddress(linkElementId);
+        break;
+      case "remove-link":
+        if (linkElementId && engine.setElementLink(linkElementId, null)) {
+          toast.success("Link removed");
+        }
         break;
       case "bring-to-front":
         engine.nudgeSelected("front");
@@ -304,6 +345,38 @@ function CanvasMenu({
         </ContextMenuItem>
       ) : null}
       {showShapeActions ? <ContextMenuSeparator className={SEPARATOR} /> : null}
+      {canEditLink ? (
+        <ContextMenuItem
+          key="edit-link"
+          id="edit-link"
+          className={ROW}
+          icon={LinkIcon}
+          shortcut="⌘K"
+        >
+          {hasLink ? "Edit link" : "Add link"}
+        </ContextMenuItem>
+      ) : null}
+      {linkElementId ? (
+        <ContextMenuItem
+          key="copy-element-link"
+          id="copy-element-link"
+          className={ROW}
+          icon={CopyLinkIcon}
+        >
+          Copy link to object
+        </ContextMenuItem>
+      ) : null}
+      {canEditLink && hasLink ? (
+        <ContextMenuItem
+          key="remove-link"
+          id="remove-link"
+          className={ROW}
+          icon={UnlinkIcon}
+        >
+          Remove link
+        </ContextMenuItem>
+      ) : null}
+      {linkElementId ? <ContextMenuSeparator className={SEPARATOR} /> : null}
       {showShapeActions
         ? LAYER_ITEMS.map((item) => (
             <ContextMenuItem
@@ -396,7 +469,7 @@ const LAYER_ITEMS = [
   { id: "send-to-back", label: "Send to back", icon: BackIcon },
 ] as const;
 
-type ViewItemId =
+export type ViewItemId =
   | "grid"
   | "snap-objects"
   | "arrow-binding"
@@ -407,7 +480,7 @@ type ViewItemId =
   | "properties";
 
 /** The menu's on/off view settings, in Excalidraw's order. */
-const VIEW_ITEMS: {
+export const VIEW_ITEMS: {
   id: ViewItemId;
   label: string;
   icon: ComponentProps<typeof ContextMenuItem>["icon"];
@@ -459,26 +532,52 @@ function useViewSettings() {
     minimap: !useUIStore((s) => s.minimapCollapsed),
     properties: useUIStore((s) => s.propertiesVisible),
   };
-  const set = (id: ViewItemId, on: boolean) => {
-    const ui = useUIStore.getState();
-    switch (id) {
-      case "grid":
-        return ui.setCanvasPreference("gridEnabled", on);
-      case "snap-objects":
-        return ui.setCanvasPreference("snapToObjects", on);
-      case "arrow-binding":
-        return ui.setCanvasPreference("arrowBinding", on);
-      case "snap-midpoints":
-        return ui.setCanvasPreference("snapToMidpoints", on);
-      case "zen":
-        return ui.setZenMode(on);
-      case "view-mode":
-        return ui.setViewMode(on);
-      case "minimap":
-        return ui.setMinimapCollapsed(!on);
-      case "properties":
-        return ui.setCanvasPreference("propertiesVisible", on);
-    }
-  };
+  const set = setViewSetting;
   return { state, set };
+}
+
+/** Whether a view setting is on now, for callers outside React render. */
+export function viewSettingOn(id: ViewItemId): boolean {
+  const ui = useUIStore.getState();
+  switch (id) {
+    case "grid":
+      return ui.gridEnabled;
+    case "snap-objects":
+      return ui.snapToObjects;
+    case "arrow-binding":
+      return ui.arrowBinding;
+    case "snap-midpoints":
+      return ui.snapToMidpoints;
+    case "zen":
+      return ui.zenMode;
+    case "view-mode":
+      return ui.viewMode;
+    case "minimap":
+      return !ui.minimapCollapsed;
+    case "properties":
+      return ui.propertiesVisible;
+  }
+}
+
+/** Turn a view setting on or off, as its menu item does. */
+export function setViewSetting(id: ViewItemId, on: boolean): void {
+  const ui = useUIStore.getState();
+  switch (id) {
+    case "grid":
+      return ui.setCanvasPreference("gridEnabled", on);
+    case "snap-objects":
+      return ui.setCanvasPreference("snapToObjects", on);
+    case "arrow-binding":
+      return ui.setCanvasPreference("arrowBinding", on);
+    case "snap-midpoints":
+      return ui.setCanvasPreference("snapToMidpoints", on);
+    case "zen":
+      return ui.setZenMode(on);
+    case "view-mode":
+      return ui.setViewMode(on);
+    case "minimap":
+      return ui.setMinimapCollapsed(!on);
+    case "properties":
+      return ui.setCanvasPreference("propertiesVisible", on);
+  }
 }

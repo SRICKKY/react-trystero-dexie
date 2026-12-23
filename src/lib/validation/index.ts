@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedLink } from "../../features/links/linkUtils";
 import {
   ELEMENT_TYPES,
   EMBED_URL_MAX,
@@ -48,6 +49,11 @@ const baseSchema = z.object({
   frameId: z.string().min(1).nullable().optional(),
   zIndex: z.number().finite(),
   locked: z.boolean(),
+  link: z
+    .string()
+    .refine(isAllowedLink, "Links must be web addresses or element links.")
+    .nullable()
+    .optional(),
 });
 
 const elementSchema: z.ZodType<SketchElement> = z.discriminatedUnion("type", [
