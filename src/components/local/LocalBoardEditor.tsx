@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import {
   Check,
+  CloudUpload,
   Maximize2,
   PanelRight,
   Redo2,
@@ -721,7 +722,10 @@ export function LocalBoardEditor({
                 />
               ) : (
                 <Button asChild className="local-signup">
-                  <a href={CREATE_WORKSPACE_URL}>Sign up</a>
+                  <a href={CREATE_WORKSPACE_URL}>
+                    <CloudUpload aria-hidden="true" />
+                    Save to Cloud
+                  </a>
                 </Button>
               )}
               <LocalShareDialog
