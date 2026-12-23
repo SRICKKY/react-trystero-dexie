@@ -636,7 +636,7 @@ export function BoardCanvas({
           <FrameNameOverlay engine={engine} />
           <UnlockButton engine={engine} disabled={readOnly} />
           {engine ? (
-            <ElementLinkOverlay engine={engine} readOnly={readOnly} />
+            <ElementLinkOverlay engine={engine} readOnly={readOnly || viewMode} />
           ) : null}
         </>
       ) : null}
