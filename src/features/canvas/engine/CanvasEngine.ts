@@ -25,7 +25,9 @@ import {
   DEFAULT_STYLE,
   EMBED_DEFAULT_HEIGHT,
   EMBED_DEFAULT_WIDTH,
+  FULL_ELLIPSE_SWEEP,
   isEditableText,
+  MIN_ELLIPSE_SWEEP,
   FRAME_LABEL_SIZE,
   FRAME_NAME_MAX_LENGTH,
   ICON_LABEL_FONT_SIZE,
@@ -248,6 +250,67 @@ export type TextEditSession = {
 } | null;
 
 export type EntityRole = "title" | "fields";
+
+/** The shapes the properties panel can position, size and turn. */
+export type GeometryShape = RectangleElement | EllipseElement | DiamondElement;
+
+export function isGeometryShape(el: SketchElement): el is GeometryShape {
+  return (
+    el.type === "rectangle" || el.type === "ellipse" || el.type === "diamond"
+  );
+}
+
+/**
+ * Properties-panel changes: position and size in board units, angles in
+ * degrees. Start and sweep apply to ellipses only.
+ */
+export type ShapeGeometryPatch = Partial<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle: number;
+  startAngle: number;
+  sweepAngle: number;
+}>;
+
+/** A shape with a properties-panel change applied; invalid values are skipped. */
+function applyGeometryPatch(
+  el: GeometryShape,
+  patch: ShapeGeometryPatch,
+): GeometryShape {
+  const next = { ...el } as GeometryShape;
+  const valid = (value: number | undefined): value is number =>
+    value != null && Number.isFinite(value);
+  if (valid(patch.x)) next.x = patch.x;
+  if (valid(patch.y)) next.y = patch.y;
+  if (valid(patch.width)) next.width = Math.max(1, patch.width);
+  if (valid(patch.height)) next.height = Math.max(1, patch.height);
+  if (valid(patch.angle)) {
+    next.rotation = (normalizeDegrees(patch.angle) * Math.PI) / 180;
+  }
+  if (next.type === "ellipse") {
+    if (valid(patch.startAngle)) {
+      next.startAngle = normalizeDegrees(patch.startAngle);
+    }
+    if (valid(patch.sweepAngle)) {
+      const sweep = Math.min(
+        FULL_ELLIPSE_SWEEP,
+        Math.max(MIN_ELLIPSE_SWEEP, patch.sweepAngle),
+      );
+      if (sweep >= FULL_ELLIPSE_SWEEP) delete next.sweepAngle;
+      else next.sweepAngle = sweep;
+    }
+  }
+  return next;
+}
+
+/** An angle in degrees, wrapped into 0 ≤ angle < 360. */
+function normalizeDegrees(degrees: number): number {
+  const wrapped = degrees % 360;
+  const positive = wrapped < 0 ? wrapped + 360 : wrapped;
+  return Math.round(positive * 1000) / 1000;
+}
 
 type Listener = () => void;
 
@@ -495,6 +558,9 @@ export class CanvasEngine {
   private textEditOpenedAt = 0;
   private textEditFocused = false;
   private textEditor: HTMLTextAreaElement | null = null;
+  /** A properties-panel value being typed: what to undo back to. */
+  private liveGeometryEdit: { id: string; before: SketchElement[] } | null =
+    null;
 
   constructor(canvas: HTMLCanvasElement, options: EngineOptions = {}) {
     const ctx = canvas.getContext("2d");
@@ -1908,6 +1974,107 @@ export class CanvasEngine {
       redo: () => this.replaceElements(after),
     });
     this.emit("history");
+    this.emit("change");
+    this.requestRender();
+  }
+
+  /**
+   * Set a rectangle, ellipse or diamond's position, size, angle or (for an
+   * ellipse) arc from the properties panel. Its label and the arrows attached
+   * to it follow.
+   *
+   * By default this is one undoable change. With `live`, the board updates
+   * right away as a value is typed, and the edit becomes one undo step when
+   * `finishShapeGeometryEdit` is called.
+   */
+  setShapeGeometry(
+    id: string,
+    patch: ShapeGeometryPatch,
+    options: { live?: boolean } = {},
+  ): boolean {
+    if (this.readOnly) return false;
+    const el = this.elements.get(id);
+    if (!el || el.locked || !isGeometryShape(el)) return false;
+    const next = applyGeometryPatch(el, patch);
+    const unchanged =
+      (Object.keys(next) as (keyof GeometryShape)[]).every(
+        (key) => next[key] === el[key],
+      ) && Object.keys(el).length === Object.keys(next).length;
+    if (unchanged) return false;
+
+    if (options.live) {
+      if (this.liveGeometryEdit && this.liveGeometryEdit.id !== id) {
+        this.finishShapeGeometryEdit(true);
+      }
+      this.liveGeometryEdit ??= { id, before: this.geometrySnapshot(id) };
+      this.placeShapeGeometry(id, next);
+      this.emit("change");
+      this.requestRender();
+      return true;
+    }
+
+    const before = this.geometrySnapshot(id);
+    this.placeShapeGeometry(id, next);
+    this.pushGeometryHistory(before);
+    return true;
+  }
+
+  /**
+   * End a live properties-panel edit: keep it as one undo step, or put the
+   * shape back the way it was (Escape).
+   */
+  finishShapeGeometryEdit(keep: boolean): void {
+    const edit = this.liveGeometryEdit;
+    if (!edit) return;
+    this.liveGeometryEdit = null;
+    if (!keep) {
+      this.replaceElements(edit.before);
+      this.emit("change");
+      this.requestRender();
+      return;
+    }
+    this.pushGeometryHistory(edit.before);
+  }
+
+  /** The shape, its label and its attached arrows, before a change. */
+  private geometrySnapshot(id: string): SketchElement[] {
+    const el = this.elements.get(id);
+    if (!el) return [];
+    const boundText = findBoundText(id, this.elements.values());
+    return [
+      cloneElement(el),
+      ...(boundText ? [cloneElement(boundText)] : []),
+      ...snapshotBoundArrows(this.elements, new Set([id])),
+    ];
+  }
+
+  private placeShapeGeometry(id: string, next: GeometryShape): void {
+    this.elements.set(id, next);
+    this.dirty.add(id);
+    for (const textId of syncBoundTextInMap(this.elements, [id])) {
+      this.dirty.add(textId);
+    }
+    for (const arrowId of rerouteBoundArrows(this.elements, new Set([id]))) {
+      this.dirty.add(arrowId);
+    }
+  }
+
+  private pushGeometryHistory(before: SketchElement[]): void {
+    const after = before
+      .map((item) => this.elements.get(item.id))
+      .filter((item): item is SketchElement => Boolean(item))
+      .map(cloneElement);
+    const changed = after.some(
+      (item, index) => JSON.stringify(item) !== JSON.stringify(before[index]),
+    );
+    if (changed) {
+      this.history.push({
+        label: "Properties",
+        undo: () => this.replaceElements(before),
+        redo: () => this.replaceElements(after),
+      });
+      this.emit("history");
+    }
     this.emit("change");
     this.requestRender();
   }

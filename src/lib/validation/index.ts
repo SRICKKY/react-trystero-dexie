@@ -70,7 +70,11 @@ const elementSchema: z.ZodType<SketchElement> = z.discriminatedUnion("type", [
       })
       .optional(),
   }),
-  baseSchema.extend({ type: z.literal("ellipse") }),
+  baseSchema.extend({
+    type: z.literal("ellipse"),
+    startAngle: z.number().finite().optional(),
+    sweepAngle: z.number().finite().min(1).max(360).optional(),
+  }),
   baseSchema.extend({ type: z.literal("diamond") }),
   baseSchema.extend({
     type: z.literal("line"),

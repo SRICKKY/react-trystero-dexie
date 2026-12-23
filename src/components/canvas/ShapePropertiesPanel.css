@@ -1,0 +1,201 @@
+/* Canvas & Shape properties: the same panel look as the icon library. */
+.shape-properties {
+  --shape-properties-ink: #1b1b1f;
+  --shape-properties-muted: #5b6360;
+  --shape-properties-field: #f1f5f4;
+  --shape-properties-ring: #006f64;
+  display: flex;
+  box-sizing: border-box;
+  width: 248px;
+  max-height: 100%;
+  /* The dock is a full-height flex row: hug the content instead. */
+  align-self: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--gray-a5) 75%, transparent);
+  border-radius: 11px;
+  background: var(--color-panel-solid);
+  color: var(--shape-properties-ink);
+  box-shadow: 0 10px 30px rgba(6, 78, 59, 0.12);
+  font-size: 13px;
+}
+
+.dark .shape-properties {
+  --shape-properties-ink: var(--gray-12);
+  --shape-properties-muted: var(--gray-11);
+  --shape-properties-field: color-mix(
+    in srgb,
+    var(--gray-12) 9%,
+    var(--color-panel-solid)
+  );
+  --shape-properties-ring: #2dd4bf;
+}
+
+.shape-properties-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shape-properties-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.shape-properties-close {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--shape-properties-muted);
+  cursor: pointer;
+}
+
+.shape-properties-close:hover {
+  background: var(--shape-properties-field);
+  color: var(--shape-properties-ink);
+}
+
+.shape-properties-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.shape-properties-section + .shape-properties-section {
+  border-top: 1px solid color-mix(in srgb, var(--gray-a5) 60%, transparent);
+}
+
+.shape-properties-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shape-properties-toggle svg {
+  width: 16px;
+  height: 16px;
+  color: var(--shape-properties-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+
+.shape-properties-toggle svg[data-open] {
+  transform: none;
+}
+
+.shape-properties-body {
+  padding-bottom: 6px;
+}
+
+.shape-properties-body h3 {
+  margin: 2px 0 8px;
+  color: var(--shape-properties-ring);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shape-properties-stats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.shape-properties-stat {
+  display: flex;
+  justify-content: space-between;
+}
+
+.shape-properties-stat dt {
+  color: var(--shape-properties-muted);
+}
+
+.shape-properties-stat dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.shape-properties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.shape-properties-field {
+  display: flex;
+  min-width: 0;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--shape-properties-field);
+}
+
+.shape-properties-field:focus-within {
+  border-color: var(--shape-properties-ring);
+}
+
+.shape-properties-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--shape-properties-muted);
+  font-size: 12px;
+}
+
+.shape-properties-label svg {
+  width: 15px;
+  height: 15px;
+}
+
+.shape-properties-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.shape-properties-field input::-webkit-inner-spin-button,
+.shape-properties-field input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.shape-properties-field input:disabled {
+  color: var(--shape-properties-muted);
+}
+
+.shape-properties-unit {
+  margin-left: -4px;
+  color: var(--shape-properties-muted);
+}
+
+.shape-properties-empty {
+  margin: 0 0 8px;
+  color: var(--shape-properties-muted);
+  line-height: 1.4;
+}

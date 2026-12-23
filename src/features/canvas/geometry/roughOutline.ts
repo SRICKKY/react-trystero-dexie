@@ -133,6 +133,32 @@ export function ellipseOutline(
 }
 
 /** The outline of a closed polygon through `corners`. */
+/**
+ * The corners of an ellipse's pie slice: its centre, then points along the
+ * arc from `start` to `end` (radians, clockwise from 3 o'clock).
+ */
+export function ellipseWedgePoints(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  start: number,
+  end: number,
+): OutlinePoint[] {
+  const a = Math.abs(rx);
+  const b = Math.abs(ry);
+  const count = Math.max(
+    4,
+    Math.ceil((Math.abs(end - start) / (Math.PI * 2)) * 96),
+  );
+  const out: OutlinePoint[] = [{ x: cx, y: cy }];
+  for (let i = 0; i <= count; i += 1) {
+    const angle = start + ((end - start) * i) / count;
+    out.push({ x: cx + Math.cos(angle) * a, y: cy + Math.sin(angle) * b });
+  }
+  return out;
+}
+
 export function polygonOutline(corners: OutlinePoint[]): OutlinePoint[] {
   let perimeter = 0;
   for (let i = 0; i < corners.length; i += 1) {

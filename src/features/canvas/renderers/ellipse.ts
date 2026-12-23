@@ -1,4 +1,4 @@
-import type { EllipseElement } from "../../../types/element";
+import { ellipseArc, type EllipseElement } from "../../../types/element";
 import { usesPenStroke } from "../geometry/penStroke";
 import {
   roughEllipseDrawable,
@@ -21,17 +21,22 @@ export function renderEllipse(
     applyStroke(ctx, element);
     const rx = Math.max(0.5, element.width / 2);
     const ry = Math.max(0.5, element.height / 2);
-    if (usesPenStroke(element)) {
+    const cx = element.x + element.width / 2;
+    const cy = element.y + element.height / 2;
+    const arc = ellipseArc(element);
+    // A whole ellipse, or a pie slice: centre, along the arc, and back.
+    const outline = () => {
       ctx.beginPath();
-      ctx.ellipse(
-        element.x + element.width / 2,
-        element.y + element.height / 2,
-        rx,
-        ry,
-        0,
-        0,
-        Math.PI * 2,
-      );
+      if (arc) {
+        ctx.moveTo(cx, cy);
+        ctx.ellipse(cx, cy, rx, ry, 0, arc.start, arc.end);
+        ctx.closePath();
+      } else {
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      }
+    };
+    if (usesPenStroke(element)) {
+      outline();
       fillPath(ctx, element);
       strokeRoughDrawable(ctx, roughEllipseDrawable(element));
       return;
@@ -41,16 +46,7 @@ export function renderEllipse(
       fillAndStrokePasses(ctx, element, passes);
       return;
     }
-    ctx.beginPath();
-    ctx.ellipse(
-      element.x + element.width / 2,
-      element.y + element.height / 2,
-      rx,
-      ry,
-      0,
-      0,
-      Math.PI * 2,
-    );
+    outline();
     fillAndStroke(ctx, element);
   });
 }

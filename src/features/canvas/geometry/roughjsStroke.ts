@@ -2,8 +2,9 @@ import rough from "roughjs";
 import type { Drawable, OpSet } from "roughjs/bin/core";
 import type { Point } from "roughjs/bin/geometry";
 
-import type { SketchElement } from "../../../types/element";
+import { ellipseArc, type SketchElement } from "../../../types/element";
 import { diamondPoints } from "./bounds";
+import { ellipseWedgePoints } from "./roughOutline";
 import { cornerRadius } from "../renderers/style";
 
 const generator = rough.generator();
@@ -89,6 +90,15 @@ export function roughEllipseDrawable(element: SketchElement): Drawable {
   const cy = element.y + element.height / 2;
   const rx = Math.max(0.5, Math.abs(element.width) / 2);
   const ry = Math.max(0.5, Math.abs(element.height) / 2);
+  const arc = element.type === "ellipse" ? ellipseArc(element) : null;
+  if (arc) {
+    return generator.polygon(
+      ellipseWedgePoints(cx, cy, rx, ry, arc.start, arc.end).map(
+        (p): Point => [p.x, p.y],
+      ),
+      options(element),
+    );
+  }
   const count = 32;
   const points: Point[] = [];
   for (let i = 0; i < count; i += 1) {
