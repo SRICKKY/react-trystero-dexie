@@ -1,4 +1,9 @@
-import { FRAME_LABEL_SIZE, type Point, type SketchElement } from "../../../types/element";
+import {
+  ellipseArc,
+  FRAME_LABEL_SIZE,
+  type Point,
+  type SketchElement,
+} from "../../../types/element";
 import {
   diamondPoints,
   elementCenter,
@@ -6,6 +11,7 @@ import {
   pointInBounds,
   rotatePoint,
 } from "./bounds";
+import { ellipseWedgePoints } from "./roughOutline";
 
 /** How far above a frame its name label reaches (drawn at y - 6, 13 high). */
 const FRAME_LABEL_REACH = FRAME_LABEL_SIZE + 8;
@@ -73,7 +79,16 @@ export function hitTestElement(
       // diamonds: an unfilled ellipse used to respond only on its outline.
       const nx = (local.x - cx) / (rx + padding);
       const ny = (local.y - cy) / (ry + padding);
-      return nx * nx + ny * ny <= 1;
+      if (nx * nx + ny * ny > 1) return false;
+      const arc = ellipseArc(element);
+      if (!arc) return true;
+      // A pie slice: inside its wedge, or within reach of its straight edges.
+      const wedge = ellipseWedgePoints(cx, cy, rx, ry, arc.start, arc.end);
+      return (
+        pointInPolygon(local, wedge) ||
+        distanceToPolyline(local, [...wedge, wedge[0]!]) <=
+          padding + element.strokeWidth
+      );
     }
     case "diamond": {
       const pts = diamondPoints(element);

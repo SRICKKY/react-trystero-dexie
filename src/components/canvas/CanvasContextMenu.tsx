@@ -21,6 +21,7 @@ import {
   Map as MapIcon,
   MousePointer2,
   PencilLine,
+  Ruler,
   SendToBack,
   SlidersHorizontal,
   Ungroup,
@@ -78,7 +79,8 @@ const ArrowBindingIcon = menuIcon(ArrowRightToLine);
 const MidpointsIcon = menuIcon(GitCommitVertical);
 const ZenIcon = menuIcon(Coffee);
 const ViewModeIcon = menuIcon(Eye);
-const PropertiesIcon = menuIcon(SlidersHorizontal);
+const StylePanelIcon = menuIcon(SlidersHorizontal);
+const PropertiesIcon = menuIcon(Ruler);
 const RenameIcon = menuIcon(PencilLine);
 const GroupIcon = menuIcon(Group);
 const UngroupIcon = menuIcon(Ungroup);
@@ -477,6 +479,7 @@ export type ViewItemId =
   | "zen"
   | "view-mode"
   | "minimap"
+  | "style-panel"
   | "properties";
 
 /** The menu's on/off view settings, in Excalidraw's order. */
@@ -512,11 +515,16 @@ export const VIEW_ITEMS: {
   { id: "view-mode", label: "View mode", icon: ViewModeIcon, shortcut: "⌥R" },
   { id: "minimap", label: "Minimap", icon: MinimapIcon },
   {
+    id: "style-panel",
+    label: "Style panel",
+    icon: StylePanelIcon,
+    editOnly: true,
+  },
+  {
     id: "properties",
     label: "Canvas & Shape properties",
     icon: PropertiesIcon,
     shortcut: "⌥/",
-    editOnly: true,
   },
 ];
 
@@ -530,7 +538,8 @@ function useViewSettings() {
     zen: useUIStore((s) => s.zenMode),
     "view-mode": useUIStore((s) => s.viewMode),
     minimap: !useUIStore((s) => s.minimapCollapsed),
-    properties: useUIStore((s) => s.propertiesVisible),
+    "style-panel": useUIStore((s) => s.propertiesVisible),
+    properties: useUIStore((s) => s.shapePropertiesVisible),
   };
   const set = setViewSetting;
   return { state, set };
@@ -554,8 +563,10 @@ export function viewSettingOn(id: ViewItemId): boolean {
       return ui.viewMode;
     case "minimap":
       return !ui.minimapCollapsed;
-    case "properties":
+    case "style-panel":
       return ui.propertiesVisible;
+    case "properties":
+      return ui.shapePropertiesVisible;
   }
 }
 
@@ -577,7 +588,9 @@ export function setViewSetting(id: ViewItemId, on: boolean): void {
       return ui.setViewMode(on);
     case "minimap":
       return ui.setMinimapCollapsed(!on);
-    case "properties":
+    case "style-panel":
       return ui.setCanvasPreference("propertiesVisible", on);
+    case "properties":
+      return ui.setCanvasPreference("shapePropertiesVisible", on);
   }
 }

@@ -1,5 +1,5 @@
 import type { SketchElement, TextElement } from "../../types/element";
-import { formatNoteDate, NOTE_PADDING } from "../../types/element";
+import { ellipseArc, formatNoteDate, NOTE_PADDING } from "../../types/element";
 import {
   selectionBounds,
   diamondPoints,
@@ -225,7 +225,21 @@ function elementToSvg(el: SketchElement, patternId: string): string {
         );
       }
       return `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${rectRadius(el)}" ${common(el, patternId)} />`;
-    case "ellipse":
+    case "ellipse": {
+      const arc = ellipseArc(el);
+      if (arc) {
+        const d = ellipseArcPath(el, arc);
+        if (usesPenStroke(el)) {
+          return (
+            filledShape(
+              `<path d="${d}" fill="__FILL__" stroke="none" opacity="${el.opacity}"${transform(el)} />`,
+              el,
+              patternId,
+            ) + roughInkSvg(el, roughStrokePathData(roughEllipseDrawable(el)))
+          );
+        }
+        return `<path d="${d}" ${common(el, patternId)} />`;
+      }
       if (usesPenStroke(el)) {
         return (
           filledShape(
@@ -236,6 +250,7 @@ function elementToSvg(el: SketchElement, patternId: string): string {
         );
       }
       return `<ellipse cx="${el.x + el.width / 2}" cy="${el.y + el.height / 2}" rx="${el.width / 2}" ry="${el.height / 2}" ${common(el, patternId)} />`;
+    }
     case "diamond": {
       const pts = diamondPoints(el)
         .map((p) => `${p.x},${p.y}`)
@@ -443,4 +458,19 @@ export function exportSvg(
     filename,
     new Blob([createSvg(elements, options)], { type: "image/svg+xml" }),
   );
+}
+
+/** An ellipse's pie slice as SVG path data: centre, out along the arc, back. */
+function ellipseArcPath(
+  el: { x: number; y: number; width: number; height: number },
+  arc: { start: number; end: number },
+): string {
+  const cx = el.x + el.width / 2;
+  const cy = el.y + el.height / 2;
+  const rx = Math.abs(el.width / 2);
+  const ry = Math.abs(el.height / 2);
+  const point = (angle: number) =>
+    `${cx + Math.cos(angle) * rx} ${cy + Math.sin(angle) * ry}`;
+  const large = arc.end - arc.start > Math.PI ? 1 : 0;
+  return `M ${cx} ${cy} L ${point(arc.start)} A ${rx} ${ry} 0 ${large} 1 ${point(arc.end)} Z`;
 }

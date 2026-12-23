@@ -105,6 +105,36 @@ export interface RectangleElement extends BaseElement {
 
 export interface EllipseElement extends BaseElement {
   type: "ellipse";
+  /**
+   * Where an arc (pie slice) starts, in degrees clockwise from 3 o'clock.
+   * Missing means 0.
+   */
+  startAngle?: number;
+  /**
+   * How far the arc reaches from `startAngle`, in degrees (0 < sweep ≤ 360).
+   * Missing or 360 draws the whole ellipse.
+   */
+  sweepAngle?: number;
+}
+
+/** Ellipse arc limits, in degrees. */
+export const MIN_ELLIPSE_SWEEP = 1;
+export const FULL_ELLIPSE_SWEEP = 360;
+
+/**
+ * The arc an ellipse draws, in radians, or null for a whole ellipse. Angles
+ * run clockwise from 3 o'clock, as on the canvas.
+ */
+export function ellipseArc(
+  element: Pick<EllipseElement, "startAngle" | "sweepAngle">,
+): { start: number; end: number } | null {
+  const sweep = element.sweepAngle;
+  if (sweep == null || !Number.isFinite(sweep) || sweep >= FULL_ELLIPSE_SWEEP) {
+    return null;
+  }
+  const clamped = Math.max(MIN_ELLIPSE_SWEEP, sweep);
+  const start = ((element.startAngle ?? 0) * Math.PI) / 180;
+  return { start, end: start + (clamped * Math.PI) / 180 };
 }
 
 export interface DiamondElement extends BaseElement {

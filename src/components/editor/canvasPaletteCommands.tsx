@@ -19,6 +19,7 @@ import {
   PencilLine,
   Ruler,
   SendToBack,
+  SlidersHorizontal,
   Ungroup,
   Unlink,
   type LucideIcon,
@@ -47,6 +48,7 @@ const VIEW_ICONS: Record<ViewItemId, LucideIcon> = {
   zen: Coffee,
   "view-mode": Eye,
   minimap: MapIcon,
+  "style-panel": SlidersHorizontal,
   properties: Ruler,
 };
 
@@ -59,6 +61,7 @@ const VIEW_NAMES: Record<ViewItemId, string> = {
   zen: "zen mode",
   "view-mode": "view mode",
   minimap: "minimap",
+  "style-panel": "style panel",
   properties: "canvas & shape properties",
 };
 

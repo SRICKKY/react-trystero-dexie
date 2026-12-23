@@ -64,7 +64,8 @@ export type CanvasPreference =
   | "snapToObjects"
   | "arrowBinding"
   | "snapToMidpoints"
-  | "propertiesVisible";
+  | "propertiesVisible"
+  | "shapePropertiesVisible";
 
 const CANVAS_PREFERENCE_DEFAULTS: Record<CanvasPreference, boolean> = {
   gridEnabled: false,
@@ -72,6 +73,7 @@ const CANVAS_PREFERENCE_DEFAULTS: Record<CanvasPreference, boolean> = {
   arrowBinding: true,
   snapToMidpoints: true,
   propertiesVisible: true,
+  shapePropertiesVisible: false,
 };
 
 const canvasPreferenceKey = (name: CanvasPreference) =>
@@ -117,6 +119,8 @@ interface UIState {
   snapToMidpoints: boolean;
   /** The shape and canvas style panel. */
   propertiesVisible: boolean;
+  /** The canvas size and the selected shape's position, size and angles. */
+  shapePropertiesVisible: boolean;
   setCanvasPreference: (name: CanvasPreference, value: boolean) => void;
   /** Hides everything but the toolbar. For this visit only. */
   zenMode: boolean;
@@ -199,6 +203,7 @@ export const useUIStore = create<UIState>((set) => ({
   arrowBinding: readCanvasPreference("arrowBinding"),
   snapToMidpoints: readCanvasPreference("snapToMidpoints"),
   propertiesVisible: readCanvasPreference("propertiesVisible"),
+  shapePropertiesVisible: readCanvasPreference("shapePropertiesVisible"),
   setCanvasPreference: (name, value) => {
     try {
       window.localStorage.setItem(canvasPreferenceKey(name), String(value));

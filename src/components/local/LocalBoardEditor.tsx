@@ -56,6 +56,7 @@ import {
   type PeerPresence,
 } from "../../features/local/p2pRoom";
 import { BoardCanvas } from "../canvas/BoardCanvas";
+import { ShapePropertiesPanel } from "../canvas/ShapePropertiesPanel";
 import { Toolbar } from "../toolbar/Toolbar";
 import {
   PropertiesPanel,
@@ -183,6 +184,7 @@ export function LocalBoardEditor({
   const setIconLibraryOpen = useUIStore((s) => s.setIconLibraryOpen);
   const minimapCollapsed = useUIStore((s) => s.minimapCollapsed);
   const propertiesVisible = useUIStore((s) => s.propertiesVisible);
+  const shapePropertiesVisible = useUIStore((s) => s.shapePropertiesVisible);
   // Zen mode keeps only the toolbar; view mode hides it too and stops
   // editing. Both show an exit button, as on workspace boards.
   const zenMode = useUIStore((s) => s.zenMode);
@@ -205,7 +207,7 @@ export function LocalBoardEditor({
     return () => mediaQuery.removeEventListener("change", update);
   }, []);
 
-  // ⌘' grid, ⌥S snap, ⌥Z zen mode, ⌥R view mode, ⌥/ style panel.
+  // ⌘' grid, ⌥S snap, ⌥Z zen mode, ⌥R view mode, ⌥/ shape properties.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       toggleCanvasSettingFromKey(event);
@@ -805,6 +807,24 @@ export function LocalBoardEditor({
             </div>
           ) : null}
 
+          {shapePropertiesVisible && engine && !iconLibraryOpen ? (
+            <div
+              className={`board-editor-chrome pointer-events-none absolute top-20 right-3 z-20 flex justify-end icon-library-dock ${
+                minimapCollapsed ? "" : "icon-library-dock--above-map"
+              }`}
+              data-camera-inset=""
+            >
+              <ShapePropertiesPanel
+                engine={engine}
+                onClose={() =>
+                  useUIStore
+                    .getState()
+                    .setCanvasPreference("shapePropertiesVisible", false)
+                }
+              />
+            </div>
+          ) : null}
+
           {propertiesVisible && !viewMode ? (
             <div
               className="board-editor-chrome board-properties-dock pointer-events-none absolute top-20 bottom-16 left-4 z-10 max-h-full"
@@ -963,8 +983,8 @@ export function LocalBoardEditor({
 
 /**
  * Keyboard shortcuts for the canvas view settings, as in the right-click
- * menu: ⌘' grid, ⌥S snap to objects, ⌥Z zen mode, ⌥R view mode and ⌥/ the
- * style panel. Uses `code`, since Option changes `key` on a Mac.
+ * menu: ⌘' grid, ⌥S snap to objects, ⌥Z zen mode, ⌥R view mode and ⌥/
+ * canvas and shape properties. Uses `code`, since Option changes `key` on a Mac.
  */
 function toggleCanvasSettingFromKey(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement | null;
@@ -994,7 +1014,10 @@ function toggleCanvasSettingFromKey(event: KeyboardEvent): boolean {
       ui.setViewMode(!ui.viewMode);
       break;
     case "Slash":
-      ui.setCanvasPreference("propertiesVisible", !ui.propertiesVisible);
+      ui.setCanvasPreference(
+        "shapePropertiesVisible",
+        !ui.shapePropertiesVisible,
+      );
       break;
     default:
       return false;

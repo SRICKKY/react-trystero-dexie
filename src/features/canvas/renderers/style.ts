@@ -1,10 +1,12 @@
-import type {
-  FontFamily,
-  Roundness,
-  SketchElement,
+import {
+  ellipseArc,
+  type FontFamily,
+  type Roundness,
+  type SketchElement,
 } from "../../../types/element";
 import {
   ellipseOutline,
+  ellipseWedgePoints,
   polygonOutline,
   roughAmplitude,
   roughen,
@@ -200,14 +202,26 @@ export function roughShapePasses(
   }
   const { x, y, width: w, height: h } = element;
   const roundness = element.roundness ?? "round";
-  const key = `${element.type}|${x}|${y}|${w}|${h}|${roundness}|${element.seed}|${element.roughness}`;
+  const arc = element.type === "ellipse" ? ellipseArc(element) : null;
+  const key = `${element.type}|${x}|${y}|${w}|${h}|${roundness}|${element.seed}|${element.roughness}|${arc ? `${arc.start}:${arc.end}` : ""}`;
   const cached = passCache.get(key);
   if (cached) return cached;
   const outline =
     element.type === "rectangle"
       ? roundedRectOutline(x, y, w, h, cornerRadius(w, h, roundness))
       : element.type === "ellipse"
-        ? ellipseOutline(x + w / 2, y + h / 2, Math.max(0.5, w / 2), Math.max(0.5, h / 2))
+        ? arc
+          ? polygonOutline(
+              ellipseWedgePoints(
+                x + w / 2,
+                y + h / 2,
+                Math.max(0.5, w / 2),
+                Math.max(0.5, h / 2),
+                arc.start,
+                arc.end,
+              ),
+            )
+          : ellipseOutline(x + w / 2, y + h / 2, Math.max(0.5, w / 2), Math.max(0.5, h / 2))
         : polygonOutline([
             { x: x + w / 2, y },
             { x: x + w, y: y + h / 2 },
