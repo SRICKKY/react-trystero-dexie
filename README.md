@@ -19,7 +19,7 @@ The build is static files, so any static host works. Serve `index.html` for unkn
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `VITE_SKETCHFLOW_URL` | `https://sketchflow.online` | Where "Sign up" and "Create a workspace" lead |
+| `VITE_SKETCHFLOW_URL` | `https://sketchflow.online` | Where "Save to Cloud" and "Create a workspace" lead |
 | `VITE_TURN_URLS` | none | Comma-separated `turn:`/`turns:` URLs that relay sessions when browsers can't connect directly |
 | `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` | none | The TURN server's username and password |
 

@@ -222,6 +222,11 @@
     filter 0.15s ease,
     transform 0.12s ease;
 }
+.local-signup.rt-Button svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
 .local-signup.rt-Button:hover {
   background: var(--sf-button-primary-hover);
 }
