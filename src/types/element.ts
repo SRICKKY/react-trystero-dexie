@@ -1,3 +1,8 @@
+import {
+  DEFAULT_BACKGROUND_COLOR,
+  DEFAULT_STROKE_COLOR,
+} from "../constants/colors";
+
 export const ELEMENT_TYPES = [
   "rectangle",
   "ellipse",
@@ -371,8 +376,8 @@ export type DrawStyle = Pick<
 };
 
 export const DEFAULT_STYLE: DrawStyle = {
-  strokeColor: "#1c1917",
-  backgroundColor: "transparent",
+  strokeColor: DEFAULT_STROKE_COLOR,
+  backgroundColor: DEFAULT_BACKGROUND_COLOR,
   strokeWidth: 2,
   opacity: 1,
   fillStyle: "solid",

@@ -168,7 +168,7 @@ export function createNote(
     backgroundColor: fill,
     fillStyle: "solid",
     strokeColor:
-      style.strokeColor === "#1c1917" ? NOTE_DEFAULT_STROKE : style.strokeColor,
+      style.strokeColor === DEFAULT_STYLE.strokeColor ? NOTE_DEFAULT_STROKE : style.strokeColor,
     strokeWidth: 1,
     createdAt: todayNoteDate(),
   };

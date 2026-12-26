@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { COLOR_PALETTE } from "../../constants/colors";
 import {
   ArrowRight,
   Circle,
@@ -496,6 +497,29 @@ export function AppMenu({
             tabIndex={-1}
           />
         </Box>
+        {resolvedCanvasTheme === "dark" ? null : (
+          <div
+            className="board-menu-paper-tints"
+            role="group"
+            aria-label="More canvas colors"
+          >
+            {COLOR_PALETTE.canvasBackground.columns.map(({ hue, shades }) => {
+              const color = shades[0]!;
+              return (
+                <button
+                  key={hue}
+                  type="button"
+                  onClick={() => setPaperColor(color)}
+                  className="board-canvas-tint"
+                  style={{ background: color }}
+                  aria-label={`${hue[0]!.toUpperCase()}${hue.slice(1)}: ${color}`}
+                  aria-pressed={canvasBackground === color}
+                  title={color}
+                />
+              );
+            })}
+          </div>
+        )}
         <ActionMenuDivider />
         <ActionMenuItem
           danger

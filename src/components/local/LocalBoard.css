@@ -423,3 +423,23 @@
   font-size: 12.5px;
   line-height: 1.45;
 }
+
+/* Canvas menu: Open Color's lightest tint of every hue, under the papers. */
+.board-menu-paper-tints {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px;
+  margin: 6px 8px 2px;
+}
+.board-canvas-tint {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--gray-a6);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.board-canvas-tint[aria-pressed="true"] {
+  outline: 2px solid var(--board-menu-brand);
+  outline-offset: 1px;
+}

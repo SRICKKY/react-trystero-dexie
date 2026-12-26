@@ -7,6 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  COLLABORATOR_COLORS,
+  pairedCanvasBackground,
+} from "../../constants/colors";
 import { useNavigate } from "react-router-dom";
 import { gooeyToast as toast } from "goey-toast";
 import {
@@ -24,8 +28,6 @@ import { Button, Flex, IconButton, Text, Theme } from "@radix-ui/themes";
 import type { CanvasEngine } from "../../features/canvas/engine/CanvasEngine";
 import { MIN_ZOOM } from "../../features/canvas/geometry/coordinates";
 import {
-  PAPER_COLORS,
-  PAPER_COLORS_DARK,
   type ResolvedCanvasTheme,
   useUIStore,
 } from "../../features/canvas/store";
@@ -88,7 +90,7 @@ const MermaidDialog = lazy(() =>
 );
 
 const GUEST_NAME_KEY = "sketchflow-local-guest-name";
-const PEER_COLORS = ["#0f766e", "#7c3aed", "#c2410c", "#2563eb", "#be185d"];
+const PEER_COLORS = COLLABORATOR_COLORS.map((color) => color.solid);
 const NO_PRESENTATION = { frames: [] };
 /** Peers already in the room when we join are greeted in one toast. */
 const JOIN_GREETING_WINDOW_MS = 4000;
@@ -231,10 +233,11 @@ export function LocalBoardEditor({
 
   // Swap the paper for its pair in the other theme, as workspace boards do.
   useEffect(() => {
-    const from = resolvedCanvasTheme === "dark" ? PAPER_COLORS : PAPER_COLORS_DARK;
-    const to = resolvedCanvasTheme === "dark" ? PAPER_COLORS_DARK : PAPER_COLORS;
-    const idx = (from as readonly string[]).indexOf(canvasBackground);
-    if (idx >= 0) setCanvasBackground(to[idx] ?? to[1] ?? canvasBackground);
+    const paired = pairedCanvasBackground(
+      canvasBackground,
+      resolvedCanvasTheme === "dark",
+    );
+    if (paired) setCanvasBackground(paired);
     // Only react to theme flips, not every paper change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolvedCanvasTheme]);
