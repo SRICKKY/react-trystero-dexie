@@ -1,7 +1,7 @@
 import type { RefCallback } from "react";
-import { MessageCircle, Pin, Presentation, X } from "lucide-react";
+import { Library, MessageCircle, Pin, Presentation, X } from "lucide-react";
 
-export type BoardSidebarTab = "presentation" | "comments";
+export type BoardSidebarTab = "presentation" | "comments" | "library";
 
 export function BoardSidebar({
   activeTab,
@@ -60,6 +60,17 @@ export function BoardSidebar({
                 {commentCount > 99 ? "99+" : commentCount}
               </span>
             ) : null}
+          </button>
+          <button
+            type="button"
+            className="board-sidebar-tab"
+            role="tab"
+            aria-label="Library"
+            aria-selected={activeTab === "library"}
+            title="Library"
+            onClick={() => onTabChange("library")}
+          >
+            <Library aria-hidden="true" />
           </button>
         </div>
         <div className="board-sidebar-actions">

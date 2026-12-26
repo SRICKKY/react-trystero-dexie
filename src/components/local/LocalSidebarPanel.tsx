@@ -4,7 +4,7 @@ import { Button } from "@radix-ui/themes";
 import type { BoardSidebarTab } from "../editor/BoardSidebar";
 import { CREATE_WORKSPACE_URL } from "../../config";
 
-const COPY: Record<BoardSidebarTab, { title: string; body: string }> = {
+const COPY: Record<Exclude<BoardSidebarTab, "library">, { title: string; body: string }> = {
   presentation: {
     title: "Presentations come with a workspace",
     body: "Turn frames into slides, add build animations and present full screen. Create a paid SketchFlow workspace to use presentations.",
@@ -23,7 +23,7 @@ export function LocalSidebarPanel({
   tab,
   container,
 }: {
-  tab: BoardSidebarTab;
+  tab: Exclude<BoardSidebarTab, "library">;
   container: HTMLDivElement | null;
 }) {
   if (!container) return null;

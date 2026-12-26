@@ -75,6 +75,9 @@ import { AppMenu } from "../editor/AppMenu";
 import { BoardPresenceMenu } from "../editor/BoardPresenceMenu";
 import { LocalShareDialog } from "./LocalShareDialog";
 import { LocalSidebarPanel } from "./LocalSidebarPanel";
+import { LibraryPanel } from "../editor/library/LibraryPanel";
+import { useDrawingLibrary } from "../../features/library/useDrawingLibrary";
+import { addSelectionToLibrary } from "../../features/library/addSelection";
 import { BoardSidebar, type BoardSidebarTab } from "../editor/BoardSidebar";
 
 const IconLibraryPanel = lazy(() => import("../editor/IconLibraryPanel"));
@@ -172,6 +175,16 @@ export function LocalBoardEditor({
 
   const styleControlsAvailable = useStyleControlsAvailable(engine);
   const hasSelection = useHasCanvasSelection(engine);
+  const [libraryUsed, setLibraryUsed] = useState(false);
+  const library = useDrawingLibrary({
+    active: libraryUsed || (sidebarOpen && sidebarTab === "library"),
+  });
+  const addToLibrary = () => {
+    setLibraryUsed(true);
+    setSidebarTab("library");
+    setSidebarOpen(true);
+    if (engine) void addSelectionToLibrary(engine, library);
+  };
   const [styleGroup, setStyleGroup] = useState<StyleGroup | null>(null);
   useEffect(() => {
     if (!styleControlsAvailable) setStyleGroup(null);
@@ -698,6 +711,7 @@ export function LocalBoardEditor({
             readOnly={false}
             viewMode={viewMode}
             onEngine={setEngine}
+            onAddToLibrary={addToLibrary}
             onImageImport={addImages}
             resolveImageUrl={assetUrl}
             onAutosave={async (payload) => {
@@ -958,7 +972,16 @@ export function LocalBoardEditor({
             />
           ) : null}
           {sidebarOpen && !zenMode ? (
-            <LocalSidebarPanel tab={sidebarTab} container={sidebarContent} />
+            sidebarTab === "library" ? (
+              <LibraryPanel
+                container={sidebarContent}
+                engine={engine}
+                library={library}
+                hasSelection={hasSelection}
+              />
+            ) : (
+              <LocalSidebarPanel tab={sidebarTab} container={sidebarContent} />
+            )
           ) : null}
           <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
           {mermaid ? (
