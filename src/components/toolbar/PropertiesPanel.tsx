@@ -44,6 +44,14 @@ import type { MermaidTheme } from "../../features/mermaid/renderMermaid";
 import { useUIStore } from "../../features/canvas/store";
 import { useLinkStore } from "../../features/links/linkStore";
 import { colorsMatch, normalizeHex, pickerHex, shadesOf } from "../../lib/color";
+import {
+  COLOR_PALETTE,
+  isTransparent,
+  openColorShadesOf,
+  PICKER_COLORS,
+  prefersDarkText,
+  type PaletteRole,
+} from "../../constants/colors";
 import { loadCanvasFont } from "../../features/canvas/fonts";
 import { FONT_STACK } from "../../features/canvas/renderers/style";
 import {
@@ -58,8 +66,8 @@ import {
   type VerticalAlign,
 } from "../../types/element";
 
-const STROKES = ["#273449", "#c52222", "#0d9488", "#5de0d2", "#ffbd1f"];
-const FILLS = ["transparent", "#c9f5f2", "#72e7de", "#dce3ff", "#fef2c2"];
+const STROKES = COLOR_PALETTE.elementStroke.quickPicks;
+const FILLS = COLOR_PALETTE.elementBackground.quickPicks;
 const WIDTHS = [2, 4, 6, 8];
 const STROKE_STYLES = [
   { id: "solid" as const, label: "Solid" },
@@ -75,40 +83,6 @@ const FILL_STYLES = [
   { id: "hachure" as const, label: "Hachure" },
   { id: "cross-hatch" as const, label: "Cross-hatch" },
   { id: "solid" as const, label: "Solid" },
-];
-const SPECTRUM_COLORS = [
-  "#eef0ff",
-  "#ffffff",
-  "#e3e7ff",
-  "#273449",
-  "#ffe1df",
-  "#9af1e7",
-  "#c9f5f2",
-  "#0d9488",
-  "#dbeafe",
-  "#fef3c7",
-  "#d1fae5",
-  "#ccfbf1",
-  "#006d63",
-  "#40566f",
-  "#d7e4ff",
-];
-const SPECTRUM_KEYS = [
-  "q",
-  "w",
-  "e",
-  "r",
-  "t",
-  "a",
-  "s",
-  "d",
-  "f",
-  "g",
-  "z",
-  "x",
-  "c",
-  "v",
-  "b",
 ];
 const HIDE_STROKE_STYLE = new Set([
   "eraser",
@@ -502,6 +476,7 @@ export function PropertiesPanel({
               disabled={disabled}
               picker
               pickerLabel="Custom stroke color"
+              role="elementStroke"
               // Black ink draws light on dark paper; show it as it draws.
               shown={(color) => inkOnPaper(color, paper)}
               onPick={(strokeColor) => update({ strokeColor })}
@@ -512,7 +487,9 @@ export function PropertiesPanel({
                   value={style.strokeColor}
                   disabled={disabled}
                   label="Stroke color"
+                  role="elementStroke"
                   keys
+                  shown={(color) => inkOnPaper(color, paper)}
                   onPick={(strokeColor) => update({ strokeColor })}
                 />
               </div>
@@ -527,6 +504,7 @@ export function PropertiesPanel({
                 disabled={disabled}
                 picker
                 pickerLabel="Custom fill color"
+                role="elementBackground"
                 onPick={(backgroundColor) => applyFill(backgroundColor)}
               />
               {group === "background" ? (
@@ -535,8 +513,10 @@ export function PropertiesPanel({
                     value={style.backgroundColor}
                     disabled={disabled}
                     label="Background color"
+                    role="elementBackground"
                     keys
                     allowTransparent
+                    shown={(color) => inkOnPaper(color, paper)}
                     onPick={(backgroundColor) => applyFill(backgroundColor)}
                   />
                 </div>
@@ -1415,14 +1395,17 @@ function Swatches({
   disabled,
   picker,
   pickerLabel,
+  role,
   shown = (color) => color,
   onPick,
 }: {
-  colors: string[];
+  colors: readonly string[];
   value: string;
   disabled?: boolean;
   picker?: boolean;
   pickerLabel?: string;
+  /** Which Open Color grid the custom picker offers. */
+  role: Exclude<PaletteRole, "canvasBackground">;
   /** The colour a swatch is painted in, when the canvas draws it differently. */
   shown?: (color: string) => string;
   onPick: (color: string) => void;
@@ -1437,9 +1420,9 @@ function Swatches({
             disabled={disabled}
             onClick={() => onPick(color)}
             className="properties-panel-swatch"
-            data-transparent={color === "transparent" || undefined}
+            data-transparent={isTransparent(color) || undefined}
             style={
-              color === "transparent" ? undefined : { background: shown(color) }
+              isTransparent(color) ? undefined : { background: shown(color) }
             }
             aria-label={color}
             aria-pressed={colorsMatch(value, color)}
@@ -1454,6 +1437,7 @@ function Swatches({
             value={value}
             disabled={disabled}
             label={pickerLabel ?? "Custom color"}
+            role={role}
             shown={shown}
             onPick={onPick}
           />
@@ -1467,12 +1451,14 @@ function ColorPickerPopover({
   value,
   disabled,
   label,
+  role,
   shown = (color) => color,
   onPick,
 }: {
   value: string;
   disabled?: boolean;
   label: string;
+  role: Exclude<PaletteRole, "canvasBackground">;
   shown?: (color: string) => string;
   onPick: (color: string) => void;
 }) {
@@ -1485,10 +1471,8 @@ function ColorPickerPopover({
           type="button"
           disabled={disabled}
           className="properties-panel-current-color"
-          data-transparent={value === "transparent" || undefined}
-          style={
-            value === "transparent" ? undefined : { background: shown(value) }
-          }
+          data-transparent={isTransparent(value) || undefined}
+          style={isTransparent(value) ? undefined : { background: shown(value) }}
           aria-label={`${label}: ${value}`}
           title={`${label}: ${value}`}
         ></button>
@@ -1504,7 +1488,10 @@ function ColorPickerPopover({
           value={value}
           disabled={disabled}
           label={label}
+          role={role}
           keys={open}
+          allowTransparent={role === "elementBackground"}
+          shown={shown}
           onPick={onPick}
         />
       </Popover.Content>
@@ -1512,29 +1499,57 @@ function ColorPickerPopover({
   );
 }
 
+const SPECTRUM_KEYS = [
+  "q",
+  "w",
+  "e",
+  "r",
+  "t",
+  "a",
+  "s",
+  "d",
+  "f",
+  "g",
+  "z",
+  "x",
+  "c",
+  "v",
+  "b",
+];
+
 /**
- * Spectrum, shades and hex entry: in a popover beside the swatches, or on
- * its own where a phone opens the stroke or background colour directly.
+ * Open Color swatches, shades and hex entry: in a popover beside the
+ * swatches, or on its own where a phone opens the stroke or background
+ * colour directly.
  */
 function ColorPickerBody({
   value,
   disabled,
   label,
+  role,
   keys,
   allowTransparent,
+  shown = (color) => color,
   onPick,
 }: {
   value: string;
   disabled?: boolean;
   label: string;
-  /** Whether the letter keys pick spectrum colours. */
+  role: Exclude<PaletteRole, "canvasBackground">;
+  /** Whether the letter keys pick colours from the grid. */
   keys: boolean;
   /** Offer "none" as well, for backgrounds. */
   allowTransparent?: boolean;
+  /** The colour a swatch is painted in, when the canvas draws it differently. */
+  shown?: (color: string) => string;
   onPick: (color: string) => void;
 }) {
   const hexInputRef = useRef<HTMLInputElement>(null);
-  const shades = shadesOf(pickerHex(value));
+  const colors = PICKER_COLORS[role];
+  // The current colour's Open Color hue; a colour saved before Open Color
+  // gets the hue it's nearest. Far-off custom colours get generated steps.
+  const shades = openColorShadesOf(value) ?? shadesOf(pickerHex(value));
+  const themed = shown("#000000") !== "#000000";
 
   useEffect(() => {
     if (!keys) return;
@@ -1548,15 +1563,14 @@ function ColorPickerBody({
       ) {
         return;
       }
-      const index = SPECTRUM_KEYS.indexOf(event.key.toLowerCase());
-      const color = SPECTRUM_COLORS[index];
+      const color = colors[SPECTRUM_KEYS.indexOf(event.key.toLowerCase())];
       if (!color) return;
       event.preventDefault();
       onPick(color);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onPick, keys]);
+  }, [onPick, keys, colors]);
 
   useEffect(() => {
     const input = hexInputRef.current;
@@ -1579,7 +1593,7 @@ function ColorPickerBody({
             type="button"
             disabled={disabled}
             className="properties-panel-no-color"
-            aria-pressed={value === "transparent"}
+            aria-pressed={isTransparent(value)}
             onClick={() => onPick("transparent")}
           >
             <span className="properties-panel-no-color-swatch" aria-hidden />
@@ -1592,14 +1606,15 @@ function ColorPickerBody({
         )}
       </div>
       <div className="properties-panel-spectrum-grid">
-        {SPECTRUM_COLORS.map((color, index) => (
+        {colors.map((color, index) => (
           <button
             key={color}
             type="button"
             disabled={disabled}
             className="properties-panel-spectrum-swatch"
-            style={{ background: color }}
-            aria-label={`Spectrum color ${color}`}
+            data-light={prefersDarkText(shown(color)) || undefined}
+            style={{ background: shown(color) }}
+            aria-label={`Color ${color}`}
             aria-pressed={colorsMatch(value, color)}
             title={`${color} · ${SPECTRUM_KEYS[index]}`}
             onClick={() => onPick(color)}
@@ -1615,7 +1630,7 @@ function ColorPickerBody({
 
       <div className="properties-panel-color-section-heading properties-panel-shades-heading">
         <span>Shades</span>
-        <span>6 tonal steps</span>
+        <span>{shades.length} tonal steps</span>
       </div>
       <div className="properties-panel-shade-grid">
         {shades.map((color, index) => (
@@ -1624,7 +1639,7 @@ function ColorPickerBody({
             type="button"
             disabled={disabled}
             className="properties-panel-shade"
-            style={{ background: color }}
+            style={{ background: shown(color) }}
             aria-label={`Shade ${index + 1}: ${color}`}
             aria-pressed={colorsMatch(value, color)}
             title={color}
@@ -1661,8 +1676,11 @@ function ColorPickerBody({
         </div>
       </label>
       <p className="properties-panel-color-tip">
-        Pick a swatch, shade, or enter a six-digit hex color.
+        {themed
+          ? "Colors are shown as they draw on dark paper; boards keep the light one."
+          : "Pick a swatch, shade, or enter a six-digit hex color."}
       </p>
     </>
   );
 }
+

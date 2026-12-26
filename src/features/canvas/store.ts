@@ -1,4 +1,8 @@
 import { DEFAULT_STYLE, type DrawStyle } from "../../types/element";
+import {
+  COLOR_PALETTE,
+  DARK_CANVAS_BACKGROUNDS,
+} from "../../constants/colors";
 import type { SaveStatus, Tool } from "../../types/canvas";
 import { create } from "zustand";
 import {
@@ -141,35 +145,11 @@ interface UIState {
   setAutoAdjustView: (enabled: boolean) => void;
 }
 
-export const PAPER_COLORS = [
-  "#ffffff",
-  "#f3efe7",
-  "#e8f3ff",
-  "#fef6d8",
-  "#fde8ef",
-  // "#eeeef0",
-  // "#ecfdf5",
-  // "#e6f4f1",
-  // "#ffedd5",
-  // "#f3e8ff",
-  // "#e0f2fe",
-  // "#fef2f2",
-] as const;
+/** Light papers in the canvas menu: Open Color's lightest tints. */
+export const PAPER_COLORS = COLOR_PALETTE.canvasBackground.quickPicks;
 
-export const PAPER_COLORS_DARK = [
-  "#121212",
-  "#1c1917",
-  "#0f172a",
-  "#1c1910",
-  "#2a161c",
-  // "#27272a",
-  // "#052e1c",
-  // "#0b1f1c",
-  // "#2a1a0c",
-  // "#1e1233",
-  // "#0c1929",
-  // "#2a1214",
-] as const;
+/** Dark papers, paired with PAPER_COLORS by position. */
+export const PAPER_COLORS_DARK = DARK_CANVAS_BACKGROUNDS;
 
 export const useUIStore = create<UIState>((set) => ({
   tool: "select",

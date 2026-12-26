@@ -2,9 +2,9 @@ import { DEFAULT_STYLE } from "../../../types/element";
 
 /** The ink new elements start with, here and in the MCP tools. */
 export const DEFAULT_INK = DEFAULT_STYLE.strokeColor;
-/** The stroke palette's own dark ink, which reads as black. */
-export const PALETTE_INK = "#273449";
-const INKS = new Set([DEFAULT_INK, PALETTE_INK]);
+/** Black inks saved before Open Color: the old default and palette ink. */
+const LEGACY_INKS = ["#1c1917", "#273449"];
+const INKS = new Set([DEFAULT_INK, ...LEGACY_INKS]);
 /** What the inks show as on dark paper. Saved boards keep their own colour. */
 export const DARK_PAPER_INK = "#e7e5e4";
 

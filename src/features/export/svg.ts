@@ -1,5 +1,10 @@
 import type { SketchElement, TextElement } from "../../types/element";
-import { ellipseArc, formatNoteDate, NOTE_PADDING } from "../../types/element";
+import {
+  DEFAULT_STYLE,
+  ellipseArc,
+  formatNoteDate,
+  NOTE_PADDING,
+} from "../../types/element";
 import {
   selectionBounds,
   diamondPoints,
@@ -434,7 +439,7 @@ export function createSvg(
     ${patterns}
     ${[...clips.values()].join("\n    ")}
     <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-      <polygon points="0 0, 10 3.5, 0 7" fill="#1c1917" />
+      <polygon points="0 0, 10 3.5, 0 7" fill="${DEFAULT_STYLE.strokeColor}" />
     </marker>
   </defs>
   ${body}
