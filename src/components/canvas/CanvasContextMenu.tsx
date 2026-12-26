@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowRightToLine,
   ArrowUp,
+  BookPlus,
   BringToFront,
   ClipboardPaste,
   Coffee,
@@ -69,6 +70,7 @@ function menuIcon(Icon: LucideIcon) {
 }
 
 const PasteIcon = menuIcon(ClipboardPaste);
+const LibraryIcon = menuIcon(BookPlus);
 const SelectAllIcon = menuIcon(MousePointer2);
 const PngIcon = menuIcon(FileImage);
 const SvgIcon = menuIcon(FileCode2);
@@ -162,10 +164,13 @@ type MenuTarget = {
 export function CanvasContextMenu({
   engine,
   disabled,
+  onAddToLibrary,
   children,
 }: {
   engine: CanvasEngine | null;
   disabled?: boolean;
+  /** Save the selection to the drawing library; leave out to hide the item. */
+  onAddToLibrary?: () => void;
   children: ReactNode;
 }) {
   // Snapshot the target when the menu opens. The board re-renders while the
@@ -210,7 +215,13 @@ export function CanvasContextMenu({
       }}
     >
       {children}
-      {engine ? <CanvasMenu engine={engine} target={target} /> : null}
+      {engine ? (
+        <CanvasMenu
+          engine={engine}
+          target={target}
+          onAddToLibrary={onAddToLibrary}
+        />
+      ) : null}
     </ContextMenuTrigger>
   );
 }
@@ -227,9 +238,11 @@ function linkTarget(
 function CanvasMenu({
   engine,
   target,
+  onAddToLibrary,
 }: {
   engine: CanvasEngine;
   target: MenuTarget;
+  onAddToLibrary?: () => void;
 }) {
   const view = useViewSettings();
   const editable = !engine.readOnly;
@@ -257,6 +270,9 @@ function CanvasMenu({
         break;
       case "select-all":
         engine.selectAll();
+        break;
+      case "add-to-library":
+        onAddToLibrary?.();
         break;
       case "rename-frame":
         if (renamableFrameId) engine.beginFrameRename(renamableFrameId);
@@ -379,6 +395,20 @@ function CanvasMenu({
         </ContextMenuItem>
       ) : null}
       {linkElementId ? <ContextMenuSeparator className={SEPARATOR} /> : null}
+      {/* Saving copies the shapes, so it works on view-only boards too. */}
+      {!onCanvas && onAddToLibrary ? (
+        <ContextMenuItem
+          key="add-to-library"
+          id="add-to-library"
+          className={ROW}
+          icon={LibraryIcon}
+        >
+          Add to library
+        </ContextMenuItem>
+      ) : null}
+      {!onCanvas && onAddToLibrary ? (
+        <ContextMenuSeparator className={SEPARATOR} />
+      ) : null}
       {showShapeActions
         ? LAYER_ITEMS.map((item) => (
             <ContextMenuItem

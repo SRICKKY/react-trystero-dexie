@@ -1716,6 +1716,72 @@ export class CanvasEngine {
     return { elements, droppedImages };
   }
 
+  /**
+   * A copy of the selection, ready to save to the drawing library: the
+   * selected elements with their labels and, for frames, what sits inside
+   * them, moved so the top-left corner is at 0,0. Images are left out
+   * because their files belong to this board, and ties to elements that
+   * aren't part of the copy are cut. Null when nothing is selected.
+   */
+  libraryElements(): {
+    elements: SketchElement[];
+    droppedImages: number;
+  } | null {
+    const members = new Map<string, SketchElement>();
+    for (const element of this.selectedElements()) {
+      members.set(element.id, element);
+      if (isFrame(element)) {
+        for (const child of [
+          ...childrenOfFrame(element.id, this.elements.values()),
+          ...captureFrameChildren(element, this.elements.values()),
+        ]) {
+          members.set(child.id, child);
+        }
+      }
+    }
+    for (const element of this.elements.values()) {
+      if (
+        element.type === "text" &&
+        element.containerId &&
+        members.has(element.containerId)
+      ) {
+        members.set(element.id, element);
+      }
+    }
+    let droppedImages = 0;
+    const kept: SketchElement[] = [];
+    for (const element of [...members.values()].sort(
+      (a, b) => a.zIndex - b.zIndex,
+    )) {
+      if (element.type === "image") droppedImages += 1;
+      else kept.push(element);
+    }
+    const bounds = selectionBounds(kept);
+    if (!bounds) return members.size > 0 ? { elements: [], droppedImages } : null;
+    const ids = new Set(kept.map((element) => element.id));
+    const elements = kept.map((element, index) => {
+      const copy = cloneElement(element);
+      copy.x -= bounds.x;
+      copy.y -= bounds.y;
+      copy.zIndex = index + 1;
+      copy.locked = false;
+      if (copy.frameId && !ids.has(copy.frameId)) copy.frameId = null;
+      if (copy.type === "text" && copy.containerId && !ids.has(copy.containerId)) {
+        copy.containerId = null;
+      }
+      if (copy.type === "arrow" || copy.type === "line") {
+        if (copy.startBinding && !ids.has(copy.startBinding.elementId)) {
+          copy.startBinding = null;
+        }
+        if (copy.endBinding && !ids.has(copy.endBinding.elementId)) {
+          copy.endBinding = null;
+        }
+      }
+      return copy;
+    });
+    return { elements, droppedImages };
+  }
+
   updateMermaidSvg(
     id: string,
     svg: string,

@@ -63,6 +63,7 @@ export function BoardCanvas({
   onAutosaveFailure,
   onAutosaveSuccess,
   onEngine,
+  onAddToLibrary,
   onExitSnapshot,
   resetToken = 0,
   userId,
@@ -94,6 +95,8 @@ export function BoardCanvas({
   onAutosaveFailure?: (error: unknown, retry: () => void) => void;
   onAutosaveSuccess?: () => void;
   onEngine?: (engine: CanvasEngine | null) => void;
+  /** Save the selection to the drawing library, from the context menu. */
+  onAddToLibrary?: () => void;
   /** Images the user picks, pastes or drops. */
   onImageImport?: (files: File[]) => void | Promise<void>;
   /** Where an image's file loads from; null while it isn't here yet. */
@@ -608,7 +611,11 @@ export function BoardCanvas({
         if (files.length) void onFiles(files);
       }}
     >
-      <CanvasContextMenu engine={engine} disabled={presentationMode}>
+      <CanvasContextMenu
+        engine={engine}
+        disabled={presentationMode}
+        onAddToLibrary={onAddToLibrary}
+      >
         <canvas
           ref={canvasRef}
           className="relative z-0 h-full w-full touch-none"

@@ -30,6 +30,7 @@ These are read at build time and end up in the page, so anyone can see the TURN 
 - **Drawing:** every tool from the SketchFlow toolbar: shapes, arrows and lines, freehand, text, notes, frames, web embeds, draw to shape, laser pointer, bucket fill, lasso, eraser and the icon library.
 - **Images:** picked, pasted or dropped. Up to 30 per board, 5 MB each.
 - **Links:** select a shape and press ⌘K (or use the style panel, right-click menu or command palette) to link it to a web address or to another shape on the board. Following a shape link moves the view to it and adds `#element=<id>` to the address, which also works when the page loads and with Back.
+- **Library:** select shapes and choose Add selection in the sidebar's Library tab, or right-click them and choose Add to library. Pick a saved item to add a copy to the middle of the view; items can be renamed and deleted. The library is kept in this browser, in its own database, so resetting the board keeps it. Up to 200 items of 500 shapes each, without images.
 - **Diagrams:** Mermaid source turned into a vector diagram (More tools > Mermaid to SketchFlow), and edited again later.
 - **Menu:** command palette, import and export (PNG, SVG, PDF, JSON), quick-create settings, light, dark or system theme, canvas colour, reset.
 - **Live sessions:** Share > Start session makes a link (and a QR code). Everyone with it draws together, with names, cursors and avatars. A toast says when someone joins or leaves.
