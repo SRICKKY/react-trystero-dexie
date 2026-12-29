@@ -757,9 +757,13 @@ export function LocalBoardEditor({
                 />
               ) : (
                 <Button asChild className="local-signup">
-                  <a href={CREATE_WORKSPACE_URL}>
+                  <a
+                    href={CREATE_WORKSPACE_URL}
+                    aria-label="Save to Cloud"
+                    title="Save to Cloud"
+                  >
                     <CloudUpload aria-hidden="true" />
-                    Save to Cloud
+                    <span className="local-signup-label">Save to Cloud</span>
                   </a>
                 </Button>
               )}
