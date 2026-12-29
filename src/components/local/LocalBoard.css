@@ -207,8 +207,9 @@
 .local-share-actions .rt-Button {
   gap: 8px;
 }
-/* Same fill, shadow and shape as the Share button beside it. */
-.local-signup.rt-Button {
+/* Same fill, shadow and shape as the Share button beside it. Scoped under
+   .local-board-root to outrank the editor's body.editor-active Radix rules. */
+.local-board-root .local-signup.rt-Button {
   box-sizing: border-box;
   height: 34px !important;
   padding: 0 0.9rem;
@@ -222,16 +223,47 @@
     filter 0.15s ease,
     transform 0.12s ease;
 }
-.local-signup.rt-Button svg {
+.local-board-root .local-signup.rt-Button svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
 }
-.local-signup.rt-Button:hover {
+.local-board-root .local-signup.rt-Button:hover {
   background: var(--sf-button-primary-hover);
 }
-.local-signup.rt-Button:active {
+.local-board-root .local-signup.rt-Button:active {
   transform: scale(0.97);
+}
+
+/*
+ * Tablets and small laptops: the centred toolbar would run under the
+ * buttons on the right (Save to Cloud, Share, sidebar). Centre it in the
+ * space between the menu and those buttons instead. --local-chrome-end is
+ * roughly how wide that right-hand group is.
+ */
+@media (min-width: 813px) and (max-width: 1120px) {
+  .local-board-root {
+    --local-chrome-end: 17rem;
+  }
+}
+@media (min-width: 813px) and (max-width: 900px) {
+  .local-board-root {
+    --local-chrome-end: 9.5rem;
+  }
+  .local-board-root .local-signup.rt-Button {
+    width: 34px;
+    padding: 0;
+  }
+  .local-board-root .local-signup .local-signup-label {
+    display: none;
+  }
+}
+/* With --local-chrome-end at its 4rem default this is the usual centre. */
+@media (min-width: 813px) and (max-width: 1320px) {
+  .local-board-root:not([data-sidebar-pinned]) .board-toolbar-dock {
+    left: calc(4rem + (100% - 4rem - var(--local-chrome-end, 4rem)) / 2);
+    max-width: calc(100% - 4.75rem - var(--local-chrome-end, 4rem));
+  }
 }
 
 /* Footer save status: a green dot before "Saved". */
