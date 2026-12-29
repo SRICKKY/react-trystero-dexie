@@ -16,7 +16,15 @@
   padding: 12px 14px 14px;
   border: 1px solid color-mix(in srgb, var(--gray-a5) 75%, transparent);
   border-radius: 11px;
-  background: var(--color-panel-solid);
+  /* See-through like the style panel: the board shows behind it, and the
+     light blur keeps the fields readable. */
+  background: color-mix(
+    in srgb,
+    var(--sf-panel, var(--color-panel-solid)) 55%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(3px) saturate(1.2);
+  backdrop-filter: blur(3px) saturate(1.2);
   color: var(--shape-properties-ink);
   box-shadow: 0 10px 30px rgba(6, 78, 59, 0.12);
   font-size: 13px;

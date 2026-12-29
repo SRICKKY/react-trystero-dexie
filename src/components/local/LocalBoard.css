@@ -475,3 +475,19 @@
   outline: 2px solid var(--board-menu-brand);
   outline-offset: 1px;
 }
+
+/*
+ * Style panel: see-through, so the board stays visible behind it, with a
+ * light blur that keeps the controls readable. Scoped under
+ * .local-board-root to outrank generated.css's body.editor-active rules.
+ */
+body.editor-active .local-board-root .properties-panel.rt-Card {
+  background: color-mix(in srgb, var(--sf-panel) 55%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(1.2);
+  backdrop-filter: blur(3px) saturate(1.2);
+}
+/* Radix paints the card's surface again in ::before; clear it so the
+   panel's own colour sets the transparency. */
+body.editor-active .local-board-root .properties-panel.rt-Card::before {
+  background-color: transparent;
+}
