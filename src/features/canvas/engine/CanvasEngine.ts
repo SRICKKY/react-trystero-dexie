@@ -693,6 +693,29 @@ export class CanvasEngine {
       }
     }
     this.listeners.get(event)?.forEach((fn) => fn());
+    // Every pan and zoom (wheel, trackpad, pinch, drag, camera animation)
+    // ends in a "camera" event: move an open text editor with the board,
+    // or it stays where it opened while the canvas scrolls under it.
+    if (event === "camera" && this.followCameraWithTextEditor()) {
+      this.emit("textedit");
+    }
+  }
+
+  /** True when the open text editor moved or rescaled. */
+  private followCameraWithTextEditor(): boolean {
+    const session = this.textEdit;
+    if (!session) return false;
+    const screen = this.camera.worldToScreen(session.world, this.viewport);
+    const zoom = this.camera.zoom;
+    if (
+      screen.x === session.screen.x &&
+      screen.y === session.screen.y &&
+      zoom === session.zoom
+    ) {
+      return false;
+    }
+    this.textEdit = { ...session, screen, zoom };
+    return true;
   }
 
   load(elements: SketchElement[]): void {
@@ -3337,6 +3360,15 @@ export class CanvasEngine {
   };
 
   private onWheel = (event: WheelEvent): void => {
+    this.handleWheel(event);
+  };
+
+  /**
+   * Pan or zoom from a wheel or trackpad event. The canvas listens for its
+   * own; overlays on top of it (the text editor) forward theirs here so the
+   * board still scrolls while the pointer is over them.
+   */
+  handleWheel(event: WheelEvent): void {
     event.preventDefault();
     if (this.presentationMode) return;
     this.interruptCameraAnimation();
@@ -3356,7 +3388,7 @@ export class CanvasEngine {
     }
     this.emit("camera");
     this.requestRender();
-  };
+  }
 
   private onKeyDown = (event: KeyboardEvent): void => {
     if (this.presentationMode) return;

@@ -7,6 +7,7 @@ export function TextOverlay({ engine }: { engine: CanvasEngine | null }) {
   const session = engine?.textEdit ?? null;
   const elementId = session?.elementId;
   const ref = useRef<HTMLTextAreaElement>(null);
+  const fittedZoom = useRef<number | null>(null);
   const isNote = session?.kind === "note";
   const selectAll = Boolean(session?.selectAll);
   const initialText = session?.initialText;
@@ -46,9 +47,20 @@ export function TextOverlay({ engine }: { engine: CanvasEngine | null }) {
     if (!isNote && !bound && !fixed) fitTextarea(node);
     const frame = requestAnimationFrame(focus);
     const timeout = window.setTimeout(focus, 0);
+    // The editor sits on top of the canvas, so the wheel lands here, not on
+    // the canvas: hand it to the board so it scrolls and zooms as usual.
+    // A native listener, because React's onWheel can't preventDefault.
+    const onWheel = (event: WheelEvent) => {
+      // A note with more text than fits scrolls its own text first.
+      const zooming = event.ctrlKey || event.metaKey;
+      if (isNote && !zooming && canScrollText(node, event.deltaY)) return;
+      engine.handleWheel(event);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
+      node.removeEventListener("wheel", onWheel);
       engine.registerTextEditor(null);
     };
     // initialText and selectAll belong to the session that elementId starts.
@@ -64,7 +76,16 @@ export function TextOverlay({ engine }: { engine: CanvasEngine | null }) {
     const el = session.element;
     if (el.type === "text" && !el.containerId && el.autoResize === false) {
       growFixedTextarea(node);
+    } else if (
+      el.type === "text" &&
+      !el.containerId &&
+      fittedZoom.current !== session.zoom
+    ) {
+      // Free text is sized in screen pixels as it is typed; zooming while
+      // typing changes its font size, so size the box again.
+      fitTextarea(node);
     }
+    fittedZoom.current = session.zoom;
   });
 
   if (!session || !engine) return null;
@@ -203,6 +224,15 @@ function growFixedTextarea(node: HTMLTextAreaElement): void {
     node.style.height = `${node.scrollHeight}px`;
   }
   node.scrollTop = 0;
+}
+
+/** Whether the editor's own text can still scroll in the wheel's direction. */
+function canScrollText(node: HTMLTextAreaElement, deltaY: number): boolean {
+  if (deltaY < 0) return node.scrollTop > 0;
+  if (deltaY > 0) {
+    return node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+  }
+  return false;
 }
 
 /** Keys that move the caret without typing. */
