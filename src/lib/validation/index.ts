@@ -96,6 +96,7 @@ const elementSchema: z.ZodType<SketchElement> = z.discriminatedUnion("type", [
   baseSchema.extend({
     type: z.literal("freehand"),
     points: z.array(pointSchema).min(1),
+    pressures: z.array(z.number().finite().min(0).max(1)).optional(),
     fillParentId: z.string().min(1).optional(),
     fillClip: z
       .object({

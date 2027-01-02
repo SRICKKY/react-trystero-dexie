@@ -173,6 +173,15 @@ const GENERATE_ITEMS = [
   },
 ] as const;
 
+/** Phones and tablets, where pen mode is worth offering. */
+function touchScreen(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(any-pointer: coarse)").matches
+  );
+}
+
 export function Toolbar({
   disabled,
   onTool,
@@ -196,6 +205,9 @@ export function Toolbar({
     overflow.some((item) => item.id === tool);
   const setTool = useUIStore((s) => s.setTool);
   const toggleToolLocked = useUIStore((s) => s.toggleToolLocked);
+  const penMode = useUIStore((s) => s.penMode);
+  const setPenMode = useUIStore((s) => s.setPenMode);
+  const showPenMode = penMode || touchScreen();
   const iconLibraryOpen = useUIStore((s) => s.iconLibraryOpen);
   const setIconLibraryOpen = useUIStore((s) => s.setIconLibraryOpen);
 
@@ -307,6 +319,17 @@ export function Toolbar({
                 Icons
               </ActionMenuItem>
             )}
+            <ActionMenuDivider />
+          </>
+        ) : null}
+        {showPenMode ? (
+          <>
+            <ActionMenuCheckItem
+              checked={penMode}
+              onChange={() => setPenMode(!penMode)}
+            >
+              Pen mode: draw with the pen, pan with a finger
+            </ActionMenuCheckItem>
             <ActionMenuDivider />
           </>
         ) : null}

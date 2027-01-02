@@ -174,6 +174,11 @@ export interface ArrowElement extends BaseElement {
 export interface FreehandElement extends BaseElement {
   type: "freehand";
   points: Point[];
+  /**
+   * Pen pressure for each point, 0 to 1, in the same order as `points`.
+   * Only strokes drawn with a pen have it; other strokes simulate pressure.
+   */
+  pressures?: number[];
   /** Bucket partition fill linked to a container. */
   fillParentId?: string;
   fillClip?: {

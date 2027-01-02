@@ -228,7 +228,14 @@ export type EngineEvent =
   | "textedit"
   | "framerename"
   | "cursor"
-  | "contextmenu";
+  | "contextmenu"
+  /** Pen mode turned on or off. */
+  | "penmode";
+
+/** Pressure of a pen sample. Pens that don't report it read as 0. */
+function penPressure(event: PointerEvent): number {
+  return event.pressure > 0 ? Math.min(1, event.pressure) : 0.5;
+}
 
 /** Screen pixels kept between the text caret and the canvas edge. */
 const TEXT_CARET_MARGIN = 96;
@@ -537,6 +544,12 @@ export class CanvasEngine {
   private activeTouchPointers = new Map<number, Point>();
   private activePointerId: number | null = null;
   private pinchGesture: { midpoint: Point; distance: number } | null = null;
+  /** The pen touching the canvas. While it's down, touches are a palm. */
+  private penDownId: number | null = null;
+  /** After a pen is used, one finger pans and only the pen draws. */
+  private penMode = false;
+  /** Touches rejected as a resting palm, ignored until they lift. */
+  private ignoredPointers = new Set<number>();
   private clipboard: SketchElement[] = [];
   private selectionFrameKey = "";
   private selectionFrameRotation = 0;
@@ -4602,8 +4615,79 @@ export class CanvasEngine {
     this.requestRender();
   }
 
+  /** Whether one finger pans and only a pen draws. */
+  isPenMode(): boolean {
+    return this.penMode;
+  }
+
+  setPenMode(on: boolean): void {
+    if (this.penMode === on) return;
+    this.penMode = on;
+    this.emit("penmode");
+  }
+
+  /**
+   * Palm rejection. A pen wins over touch: touches that land while the pen
+   * is down are a resting hand, and a pen that lands on top of a touch
+   * (the palm came down first) cancels whatever that touch started.
+   * Returns true when the event is a palm and must be ignored.
+   */
+  private rejectPalm(event: PointerEvent): boolean {
+    if (event.pointerType === "pen") {
+      this.penDownId = event.pointerId;
+      this.cancelTouchInput();
+      this.setPenMode(true);
+      return false;
+    }
+    if (event.pointerType !== "touch" || this.penDownId === null) {
+      return false;
+    }
+    this.ignoredPointers.add(event.pointerId);
+    event.preventDefault();
+    return true;
+  }
+
+  /** Drops every touch in progress, undoing a stroke a palm started. */
+  private cancelTouchInput(): void {
+    if (this.activeTouchPointers.size === 0) return;
+    const touches = [...this.activeTouchPointers];
+    const activeTouch =
+      this.activePointerId !== null &&
+      this.activeTouchPointers.has(this.activePointerId);
+    this.activeTouchPointers.clear();
+    for (const [id] of touches) {
+      this.ignoredPointers.add(id);
+      if (this.canvas.hasPointerCapture?.(id)) {
+        this.canvas.releasePointerCapture(id);
+      }
+    }
+    if (this.pinchGesture) {
+      this.pinchGesture = null;
+      this.interaction = { type: "idle" };
+    } else if (activeTouch) {
+      const state = this.interaction;
+      if (state.type === "drawing") {
+        // Not in history yet, so dropping it leaves nothing to undo.
+        this.elements.delete(state.elementId);
+        this.dirty.delete(state.elementId);
+        this.deleted.delete(state.elementId);
+        if (this.selection.delete(state.elementId)) this.emit("selection");
+        this.interaction = { type: "idle" };
+      } else if (state.type === "panning") {
+        this.interaction = { type: "idle" };
+      } else {
+        const point = touches.find(([id]) => id === this.activePointerId)!;
+        this.processPointerUp(this.createTouchPointerUp(point[0], point[1]));
+      }
+    }
+    if (activeTouch) this.activePointerId = null;
+    this.updateCursor();
+    this.requestRender();
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
     if (this.presentationMode) return;
+    if (this.rejectPalm(event)) return;
     // Pressing the canvas saves a frame name that is still being typed.
     if (this.frameRename) this.frameRenameCommit?.();
     this.interruptCameraAnimation();
@@ -4624,7 +4708,12 @@ export class CanvasEngine {
       }
     }
     this.activePointerId = event.pointerId;
-    if (event.button === 1 || this.spaceDown || this.tool === "hand") {
+    if (
+      event.button === 1 ||
+      this.spaceDown ||
+      this.tool === "hand" ||
+      (this.penMode && event.pointerType === "touch")
+    ) {
       this.interaction = {
         type: "panning",
         lastX: event.clientX,
@@ -4980,6 +5069,7 @@ export class CanvasEngine {
 
   private onPointerMove = (event: PointerEvent): void => {
     if (this.presentationMode) return;
+    if (this.ignoredPointers.has(event.pointerId)) return;
     if (
       event.pointerType === "touch" &&
       this.activeTouchPointers.has(event.pointerId)
@@ -5035,10 +5125,19 @@ export class CanvasEngine {
     }
 
     if (state.type === "drawing") {
+      const pen = event.pointerType === "pen";
       for (const sample of event.getCoalescedEvents?.() ?? []) {
-        this.updateDrawing(this.worldPoint(sample), event.shiftKey);
+        this.updateDrawing(
+          this.worldPoint(sample),
+          event.shiftKey,
+          pen ? penPressure(sample) : undefined,
+        );
       }
-      this.updateDrawing(world, event.shiftKey);
+      this.updateDrawing(
+        world,
+        event.shiftKey,
+        pen ? penPressure(event) : undefined,
+      );
       return;
     }
 
@@ -5265,6 +5364,8 @@ export class CanvasEngine {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (event.pointerId === this.penDownId) this.penDownId = null;
+    if (this.ignoredPointers.delete(event.pointerId)) return;
     if (event.pointerType === "touch") {
       this.activeTouchPointers.delete(event.pointerId);
       if (this.pinchGesture) {
@@ -6085,6 +6186,9 @@ export class CanvasEngine {
       case "freehand":
       case "draw-shape": {
         const freehand = createFreehand(world.x, world.y, style, z);
+        if (event.pointerType === "pen") {
+          freehand.pressures = [penPressure(event)];
+        }
         if (this.tool === "freehand") {
           freehand.backgroundColor = "transparent";
           freehand.fillStyle = "none";
@@ -6379,7 +6483,11 @@ export class CanvasEngine {
     return next;
   }
 
-  private updateDrawing(world: Point, shift: boolean): void {
+  private updateDrawing(
+    world: Point,
+    shift: boolean,
+    pressure?: number,
+  ): void {
     if (this.interaction.type !== "drawing") return;
     const el = this.elements.get(this.interaction.elementId);
     if (!el) return;
@@ -6395,6 +6503,11 @@ export class CanvasEngine {
           0.25 / Math.max(this.camera.zoom, 0.01)
       ) {
         el.points.push(point);
+        if (el.pressures) {
+          el.pressures.push(
+            pressure ?? el.pressures[el.pressures.length - 1] ?? 0.5,
+          );
+        }
       }
       this.elements.set(el.id, el);
       this.requestRender();
