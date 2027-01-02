@@ -17,6 +17,7 @@ import {
   penOutline,
   penPathData,
   sampleSmoothPolyline,
+  withPressures,
   usesPenStroke,
   type PenKind,
   type PenPoint,
@@ -312,7 +313,7 @@ function elementToSvg(el: SketchElement, patternId: string): string {
         return `<polygon points="${pts}" fill="${fill(el, patternId)}" stroke="none" opacity="${el.opacity}"${transform(el)} />`;
       }
       if (usesPenStroke(el)) {
-        const sampled = sampleSmoothPolyline(world);
+        const sampled = sampleSmoothPolyline(withPressures(world, el.pressures));
         const closed = filled && isClosedStroke(el.points);
         return (
           (closed ? penInteriorSvg(sampled, el, patternId) : "") +

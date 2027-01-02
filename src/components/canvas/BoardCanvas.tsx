@@ -559,6 +559,20 @@ export function BoardCanvas({
     engineRef.current?.setReadOnly(readOnlyRef.current || viewMode);
   }, [viewMode]);
 
+  // Pen mode goes both ways: the engine turns it on when a pen touches the
+  // canvas, and the toolbar can turn it off again.
+  const penMode = useUIStore((s) => s.penMode);
+  useEffect(() => {
+    if (!engine) return;
+    engine.setPenMode(useUIStore.getState().penMode);
+    return engine.on("penmode", () =>
+      useUIStore.getState().setPenMode(engine.isPenMode()),
+    );
+  }, [engine]);
+  useEffect(() => {
+    engine?.setPenMode(penMode);
+  }, [engine, penMode]);
+
   const gridEnabled = useUIStore((s) => s.gridEnabled);
   const snapToObjects = useUIStore((s) => s.snapToObjects);
   const arrowBinding = useUIStore((s) => s.arrowBinding);
@@ -618,7 +632,7 @@ export function BoardCanvas({
       >
         <canvas
           ref={canvasRef}
-          className="relative z-0 h-full w-full touch-none"
+          className="relative z-0 h-full w-full touch-none select-none [-webkit-touch-callout:none]"
         />
         <canvas
           ref={overlayCanvasRef}

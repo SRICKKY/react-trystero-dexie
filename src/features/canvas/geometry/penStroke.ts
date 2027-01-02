@@ -9,6 +9,28 @@ import type { StrokeOptions } from "perfect-freehand";
 export interface PenPoint {
   x: number;
   y: number;
+  /** Pen pressure, 0 to 1. Without it the stroke simulates pressure. */
+  pressure?: number;
+}
+
+/**
+ * Attaches recorded pen pressure to points. Pressures that don't line up
+ * with the points (an older edit changed the stroke) are ignored.
+ */
+export function withPressures(
+  points: PenPoint[],
+  pressures: number[] | undefined,
+): PenPoint[] {
+  if (!pressures || pressures.length !== points.length) return points;
+  return points.map((point, index) => ({
+    x: point.x,
+    y: point.y,
+    pressure: pressures[index]!,
+  }));
+}
+
+function hasPressure(points: PenPoint[]): boolean {
+  return points.length > 0 && points.every((p) => p.pressure !== undefined);
 }
 
 /** Solid strokes with a width become pen ink. Dashes stay geometric. */
@@ -26,15 +48,26 @@ function easing(pressure: number): number {
   return Math.sin((pressure * Math.PI) / 2);
 }
 
-function strokeOptions(size: number, kind: PenKind): StrokeOptions {
+function strokeOptions(
+  size: number,
+  kind: PenKind,
+  realPressure: boolean,
+): StrokeOptions {
   const diameter = Math.max(1, size);
-  const taper = kind === "stroke" ? diameter * 3 : 0;
+  // A real pen already thins its own ends, so it needs a shorter taper.
+  const taper = kind === "stroke" ? diameter * (realPressure ? 1.5 : 3) : 0;
   return {
     size: diameter,
-    thinning: kind === "outline" ? 0.4 : kind === "shaft" ? 0.45 : 0.62,
+    thinning: realPressure
+      ? 0.5
+      : kind === "outline"
+        ? 0.4
+        : kind === "shaft"
+          ? 0.45
+          : 0.62,
     smoothing: 0.5,
     streamline: kind === "stroke" ? 0.5 : 0.2,
-    simulatePressure: true,
+    simulatePressure: !realPressure,
     easing,
     start: { cap: true, taper },
     end: { cap: true, taper },
@@ -48,12 +81,14 @@ function outlineCacheKey(
   points: PenPoint[],
   size: number,
   kind: PenKind,
+  realPressure: boolean,
 ): string {
   const step = Math.max(1, Math.floor(points.length / 24));
-  let key = `${kind}:${size}:${points.length}`;
+  let key = `${kind}:${size}:${points.length}:${realPressure ? "p" : "s"}`;
   for (let i = 0; i < points.length; i += step) {
     const point = points[i]!;
     key += `|${Math.round(point.x * 10)}:${Math.round(point.y * 10)}`;
+    if (realPressure) key += `:${Math.round(point.pressure! * 100)}`;
   }
   const last = points[points.length - 1]!;
   key += `|${Math.round(last.x * 10)}:${Math.round(last.y * 10)}`;
@@ -67,10 +102,13 @@ export function penOutline(
   kind: PenKind,
 ): Array<[number, number]> {
   if (points.length === 0) return [];
-  const key = outlineCacheKey(points, size, kind);
+  const realPressure = hasPressure(points);
+  const key = outlineCacheKey(points, size, kind, realPressure);
   const cached = outlineCache.get(key);
   if (cached) return cached;
-  const input: number[][] = points.map((point) => [point.x, point.y]);
+  const input: number[][] = points.map((point) =>
+    realPressure ? [point.x, point.y, point.pressure!] : [point.x, point.y],
+  );
   if (kind === "outline" && input.length > 2) {
     const first = input[0]!;
     const last = input[input.length - 1]!;
@@ -79,7 +117,7 @@ export function penOutline(
     }
     if (input.length > 2) input.push(input[0]!, input[1]!);
   }
-  const outline = getStroke(input, strokeOptions(size, kind));
+  const outline = getStroke(input, strokeOptions(size, kind, realPressure));
   if (outlineCache.size > 2000) outlineCache.clear();
   outlineCache.set(key, outline);
   return outline;
@@ -146,30 +184,46 @@ function sampleQuadratic(
   out: PenPoint[],
 ): void {
   const steps = 6;
+  const pressured =
+    from.pressure !== undefined &&
+    control.pressure !== undefined &&
+    to.pressure !== undefined;
   for (let i = 1; i <= steps; i += 1) {
     const t = i / steps;
     const mt = 1 - t;
-    out.push({
+    const point: PenPoint = {
       x: mt * mt * from.x + 2 * mt * t * control.x + t * t * to.x,
       y: mt * mt * from.y + 2 * mt * t * control.y + t * t * to.y,
-    });
+    };
+    if (pressured) {
+      point.pressure =
+        mt * mt * from.pressure! +
+        2 * mt * t * control.pressure! +
+        t * t * to.pressure!;
+    }
+    out.push(point);
   }
 }
 
 /** Points along the same midpoint curves `strokeSmoothPolyline` draws. */
 export function sampleSmoothPolyline(points: PenPoint[]): PenPoint[] {
-  if (points.length < 3) return points.map((point) => ({ x: point.x, y: point.y }));
-  const out: PenPoint[] = [{ x: points[0]!.x, y: points[0]!.y }];
+  const copy = (point: PenPoint): PenPoint =>
+    point.pressure === undefined
+      ? { x: point.x, y: point.y }
+      : { x: point.x, y: point.y, pressure: point.pressure };
+  if (points.length < 3) return points.map(copy);
+  const out: PenPoint[] = [copy(points[0]!)];
   for (let i = 1; i < points.length - 1; i += 1) {
-    const mid = {
-      x: (points[i]!.x + points[i + 1]!.x) / 2,
-      y: (points[i]!.y + points[i + 1]!.y) / 2,
-    };
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const mid: PenPoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (a.pressure !== undefined && b.pressure !== undefined) {
+      mid.pressure = (a.pressure + b.pressure) / 2;
+    }
     const cursor = out[out.length - 1]!;
-    sampleQuadratic(cursor, points[i]!, mid, out);
+    sampleQuadratic(cursor, a, mid, out);
   }
-  const last = points[points.length - 1]!;
-  out.push({ x: last.x, y: last.y });
+  out.push(copy(points[points.length - 1]!));
   return out;
 }
 

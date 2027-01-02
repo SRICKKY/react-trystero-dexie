@@ -97,6 +97,8 @@ export function readCanvasPreference(name: CanvasPreference): boolean {
 interface UIState {
   tool: Tool;
   toolLocked: boolean;
+  /** Only a pen draws; one finger pans. Turns on when a pen is first used. */
+  penMode: boolean;
   style: DrawStyle;
   zoom: number;
   saveStatus: SaveStatus;
@@ -134,6 +136,7 @@ interface UIState {
   setViewMode: (viewMode: boolean) => void;
   setTool: (tool: Tool) => void;
   toggleToolLocked: () => void;
+  setPenMode: (penMode: boolean) => void;
   setStyle: (partial: Partial<DrawStyle>) => void;
   setZoom: (zoom: number) => void;
   setSaveStatus: (status: SaveStatus) => void;
@@ -154,6 +157,7 @@ export const PAPER_COLORS_DARK = DARK_CANVAS_BACKGROUNDS;
 export const useUIStore = create<UIState>((set) => ({
   tool: "select",
   toolLocked: false,
+  penMode: false,
   style: { ...DEFAULT_STYLE },
   zoom: 1,
   saveStatus: "saved",
@@ -198,6 +202,7 @@ export const useUIStore = create<UIState>((set) => ({
   setViewMode: (viewMode) => set({ viewMode }),
   setTool: (tool) => set({ tool }),
   toggleToolLocked: () => set((state) => ({ toolLocked: !state.toolLocked })),
+  setPenMode: (penMode) => set({ penMode }),
   setStyle: (partial) =>
     set((state) => ({ style: { ...state.style, ...partial } })),
   setZoom: (zoom) => set({ zoom }),

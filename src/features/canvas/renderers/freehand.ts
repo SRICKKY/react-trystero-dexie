@@ -3,6 +3,7 @@ import {
   fillPenOutline,
   sampleSmoothPolyline,
   usesPenStroke,
+  withPressures,
 } from "../geometry/penStroke";
 import {
   applyStroke,
@@ -73,7 +74,7 @@ export function renderFreehand(
       }
       fillPenOutline(
         ctx,
-        sampleSmoothPolyline(pts),
+        sampleSmoothPolyline(withPressures(pts, element.pressures)),
         element.strokeWidth,
         closedShape ? "outline" : "stroke",
         element.strokeColor,
